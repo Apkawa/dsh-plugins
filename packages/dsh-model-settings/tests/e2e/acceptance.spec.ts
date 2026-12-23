@@ -23,20 +23,20 @@ for (const version of E2E_DSH_VERSIONS) {
         const errors = trackConsoleErrors(page)
 
         // `home.url` is always plain (the core resolves the session cookie for
-        // 0.2.0 internally); when one was minted, the browser must present it.
+        // every matrix version internally); when one was minted, the browser
+        // must present it.
         if (home.cookie !== null) {
           const [cookieName, cookieValue] = home.cookie.split('=')
           await page.context().addCookies([{ name: cookieName ?? '', value: cookieValue ?? '', url: home.url }])
         }
         await page.goto(home.url)
 
-        // First-run dialogs on the 0.2.0-rc.2 fresh home, in order: a "Preview
-        // Notice" dialog, then — once dismissed — an "Add an API key to get started"
-        // dialog. Each dialog's mask intercepts pointer events until dismissed.
+        // First-run dialogs on a fresh home, in order: a "Preview Notice"
+        // dialog, then the onboarding dialog. Each dialog's mask intercepts
+        // pointer events until dismissed.
         await dismissIfVisible(page.getByRole('dialog', { name: 'Preview Notice' }), 'Continue')
-        await dismissIfVisible(page.getByRole('dialog', { name: 'Add an API key to get started' }), 'Configure later')
-        // On dsh 0.2.1-rc.5 the same onboarding dialog is named "Get started"
-        // (buttons "Add API Key" / "Sign in") and is dismissed via "Close".
+        // The onboarding dialog is named "Get started" (buttons "Add API Key" /
+        // "Sign in") and is dismissed via "Close".
         await dismissIfVisible(page.getByRole('dialog', { name: 'Get started' }), 'Close')
 
         // A client bundle that misses the module table surfaces as a console/page
@@ -67,7 +67,7 @@ for (const version of E2E_DSH_VERSIONS) {
         const boot = await page.evaluate(() => (window as unknown as { __DSH_BOOT__: DshBoot }).__DSH_BOOT__)
         expect(boot.entries.some(entry => entry.id === '@apkawa/dsh-model-settings')).toBe(true)
 
-        // The keyless 0.2.0-rc.2 home is console-clean (confirmed by the green run).
+        // The keyless home is console-clean on the current matrix.
         expect(errors()).toEqual([])
       } finally {
         // Guaranteed cleanup: a throwing body must still stop the spawned `dsh web`
@@ -100,8 +100,8 @@ async function openSettings(page: Page): Promise<void> {
   await page.getByRole('menuitem', { name: 'Settings' }).first().click()
 }
 
-// Shape of window.__DSH_BOOT__ on 0.2.0-rc.2 (WebBootGraph: a graph rev, entries
-// with id/url/rev, and combo-script batches); read via page.evaluate.
+// Shape of window.__DSH_BOOT__ (WebBootGraph: a graph rev, entries with
+// id/url/rev, and combo-script batches); read via page.evaluate.
 interface DshBoot {
   rev: string
   entries: Array<{ id: string; url: string; rev: string }>

@@ -306,9 +306,8 @@ for (const version of E2E_DSH_VERSIONS) {
       }
       await page.goto(url)
       await dismissIfVisible(page, 'Preview Notice', 'Continue')
-      await dismissIfVisible(page, 'Add an API key to get started', 'Configure later')
-      // On dsh 0.2.1-rc.5 the same onboarding dialog is named "Get started"
-      // (buttons "Add API Key" / "Sign in") and is dismissed via "Close".
+      // The onboarding dialog is named "Get started" (buttons "Add API Key" /
+      // "Sign in") and is dismissed via "Close".
       await dismissIfVisible(page, 'Get started', 'Close')
       // A session-less home shows the workspace chooser (fresh) or a "New
       // session" button (registered workspace); an open session shows the
@@ -325,7 +324,6 @@ for (const version of E2E_DSH_VERSIONS) {
         open.waitFor({ state: 'visible', timeout: 30_000 }),
       ]).catch(() => null)
       const preview = page.getByRole('dialog', { name: 'Preview Notice' })
-      const apiKey = page.getByRole('dialog', { name: 'Add an API key to get started' })
       if (await chooser.isVisible()) {
         // The native picker resolves through the `zenity` shim; the returned
         // path registers the workspace and opens a session. The first-run
@@ -335,13 +333,22 @@ for (const version of E2E_DSH_VERSIONS) {
         const deadline = Date.now() + 30_000
         for (;;) {
           await dismissIfVisible(page, 'Preview Notice', 'Continue')
-          await dismissIfVisible(page, 'Add an API key to get started', 'Configure later')
           await dismissIfVisible(page, 'Get started', 'Close')
           if (await chooser.click({ timeout: 2_000 }).then(() => true).catch(() => false)) break
           if (Date.now() > deadline) throw new Error('the workspace chooser never became clickable')
         }
       } else if (await newSession.isVisible()) {
-        await newSession.click()
+        // The same late-dialog absorption as the chooser branch: on dsh
+        // 0.3.0-rc.4 the "Get started" dialog can re-trigger on this surface
+        // after the fixed dismiss window and its mask intercepts the click,
+        // so retry it, dismissing whichever dialog is on screen.
+        const deadline = Date.now() + 30_000
+        for (;;) {
+          await dismissIfVisible(page, 'Preview Notice', 'Continue')
+          await dismissIfVisible(page, 'Get started', 'Close')
+          if (await newSession.click({ timeout: 2_000 }).then(() => true).catch(() => false)) break
+          if (Date.now() > deadline) throw new Error('the New session button never became clickable')
+        }
       }
       // A freshly live session re-triggers the onboarding dialogs after the
       // workspace registers (later than any fixed dismiss window), and their
@@ -353,11 +360,9 @@ for (const version of E2E_DSH_VERSIONS) {
         const rightbar = await Promise.race([
           expand.waitFor({ state: 'visible', timeout: 1_000 }).then(() => true),
           open.waitFor({ state: 'visible', timeout: 1_000 }).then(() => true),
-          apiKey.waitFor({ state: 'visible', timeout: 1_000 }).then(() => false),
           preview.waitFor({ state: 'visible', timeout: 1_000 }).then(() => false),
         ]).catch(() => null)
         if (rightbar === true) break
-        await dismissIfVisible(page, 'Add an API key to get started', 'Configure later')
         await dismissIfVisible(page, 'Get started', 'Close')
         await dismissIfVisible(page, 'Preview Notice', 'Continue')
         if (Date.now() > deadline) throw new Error('neither the rightbar nor an onboarding dialog appeared within the settle window')

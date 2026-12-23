@@ -99,7 +99,7 @@ provisioning, and each search (`search:` … `search ok: N items`).
 ## Tests
 
 - `pnpm test` — unit tests (`tests/unit/server/**`; in-process doubles for the spawner/seam; no network).
-- `pnpm test:e2e` — live e2e (`tests/e2e/server/**`; 120 s timeouts): `boot.test.ts` boots a live `dsh web` (0.2.0-rc.2, via `E2E_DSH_VERSIONS`) and asserts the plugin is listed and serves HTTP 200; `live-search.test.ts` runs a real duckduckgo search through the real runner; `backends.test.ts` runs one real search per backend over `duckduckgo`, `bing`, and `yandex` against a single shared venv. The live-search and backends tests self-skip when `uv` is absent, and both set `process.env.UV_CACHE_DIR` to the repo-local `.cache/uv` because the sandbox makes `~/.cache/uv` read-only.
+- `pnpm test:e2e` — live e2e (`tests/e2e/server/**`; 120 s timeouts): `boot.test.ts` boots a live `dsh web` (0.2.1-rc.5 + 0.3.0-rc.4, via `E2E_DSH_VERSIONS`) and asserts the plugin is listed and serves HTTP 200; `live-search.test.ts` runs a real duckduckgo search through the real runner; `backends.test.ts` runs one real search per backend over `duckduckgo`, `bing`, and `yandex` against a single shared venv. The live-search and backends tests self-skip when `uv` is absent, and both set `process.env.UV_CACHE_DIR` to the repo-local `.cache/uv` because the sandbox makes `~/.cache/uv` read-only.
 - `pnpm e2e:live` — manually boots a throwaway `dsh web` on a clean home (the e2e launcher; `--keep` preserves the temp root).
 - `pnpm typecheck` — strict tsc over `src/`.
 

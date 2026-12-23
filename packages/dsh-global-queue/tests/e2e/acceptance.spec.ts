@@ -844,9 +844,8 @@ for (const version of E2E_DSH_VERSIONS) {
       }
       await page.goto(url)
       await dismissIfVisible(page, 'Preview Notice', 'Continue')
-      await dismissIfVisible(page, 'Add an API key to get started', 'Configure later')
-      // On dsh 0.2.1-rc.5 the same onboarding dialog is named "Get started"
-      // (buttons "Add API Key" / "Sign in") and is dismissed via "Close".
+      // The onboarding dialog is named "Get started" (buttons "Add API Key" /
+      // "Sign in") and is dismissed via "Close".
       await dismissIfVisible(page, 'Get started', 'Close')
       // A session-less home shows the workspace chooser (fresh) or a
       // "New session" button (registered workspace); an open session shows
@@ -872,7 +871,6 @@ for (const version of E2E_DSH_VERSIONS) {
       }
       // A freshly live session re-triggers the API key onboarding dialog
       // ("Get started" with a "Close" button on dsh 0.2.1-rc.5).
-      await dismissIfVisible(page, 'Add an API key to get started', 'Configure later')
       await dismissIfVisible(page, 'Get started', 'Close')
       await Promise.race([
         expand.waitFor({ state: 'visible', timeout: 30_000 }),
@@ -935,8 +933,8 @@ async function dismissIfVisible(page: Page, dialogName: string, button: string):
   await dialog.getByRole('button', { name: button }).click()
 }
 
-// Shape of window.__DSH_BOOT__ on 0.2.0-rc.2 (WebBootGraph: a graph rev, entries
-// with id/url/rev, and combo-script batches); read via page.evaluate.
+// Shape of window.__DSH_BOOT__ (WebBootGraph: a graph rev, entries with
+// id/url/rev, and combo-script batches); read via page.evaluate.
 interface DshBoot {
   rev: string
   entries: Array<{ id: string; url: string; rev: string }>

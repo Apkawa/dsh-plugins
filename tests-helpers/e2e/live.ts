@@ -7,8 +7,8 @@ import type { Page } from '@playwright/test'
 import { launchDsh, stopDsh } from './dsh.ts'
 
 export async function launchPluginTestHome(packageName: string, version?: string): Promise<{ url: string; cookie: string | null; stop: () => Promise<void> }> {
-  // Version is forwarded only when provided (core defaults to the 0.2.0-rc.2
-  // target); the conditional build keeps this exactOptionalPropertyTypes-clean.
+  // Version is forwarded only when provided (core defaults to the 0.3.0-rc.4
+  // baseline); the conditional build keeps this exactOptionalPropertyTypes-clean.
   const opts = version === undefined
     ? { packageName, keyless: true, port: 0 }
     : { packageName, keyless: true, port: 0, version }
@@ -16,16 +16,17 @@ export async function launchPluginTestHome(packageName: string, version?: string
   const stop = async (): Promise<void> => {
     await stopDsh(handle)
   }
-  // The 0.2.0-rc.2 ready URL is tokenized: the core exchanges the token for a
-  // session cookie, which the browser must present before navigating the plain URL.
+  // The ready URL is tokenized on every matrix version: the core exchanges the
+  // token for a session cookie, which the browser must present before
+  // navigating the plain URL.
   return { url: handle.url, cookie: handle.cookie, stop }
 }
 
 // Returns a collector that yields the error/warning console messages and page
-// errors observed on the page. The keyless 0.2.0-rc.2 home is console-clean
-// (no error/warning/pageerror messages, confirmed by the e2e runs; a live probe
-// capturing every console severity observed none at all), so no filtering of
-// benign noise is needed — the severity filter stays for robustness.
+// errors observed on the page. The keyless test home is console-clean on the
+// current matrix (no error/warning/pageerror messages, confirmed by the e2e
+// runs), so no filtering of benign noise is needed — the severity filter stays
+// for robustness.
 export function trackConsoleErrors(page: Page): () => string[] {
   const errors: string[] = []
   page.on('console', (message) => {

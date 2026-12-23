@@ -62,7 +62,7 @@ independent `dsh web` with the plugin linked, via the vitest wrapper
 `tests-helpers/e2e/dsh-fixture.ts` over the shared launch core
 `tests-helpers/e2e/dsh.ts` (manual CLI `scripts/e2e-live.ts` at the repo
 root); the boot smoke and the RPC lane run the version matrix via
-`describe.each(E2E_DSH_VERSIONS)` (`0.2.0-rc.2` + `0.2.1-rc.5`); 180 s test
+`describe.each(E2E_DSH_VERSIONS)` (`0.2.1-rc.5` + `0.3.0-rc.4`); 180 s test
 timeouts (`vitest.e2e.config.ts`); no browser, no internet.
 `tests/e2e/acceptance.spec.ts` + `playwright.config.ts` — the playwright
 lane (via `tests-helpers/e2e/live.ts`) for the "Issues" tab and its
