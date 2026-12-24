@@ -17,14 +17,16 @@ import { E2E_DSH_VERSIONS } from '@root/tests-helpers/e2e/dsh.ts'
  *    reference 100K window — floor(min(100000 × 0.8, 100000 − 8192)) = 80000,
  *    per the compaction-basic threshold math — and writes the line
  *    `compaction-fix: mounted compaction config: headroom=8192 max=16384
- *    threshold=80000` to stderr. This proves the trigger the engine actually
- *    mounts, not the loader-row options (the previous runtime reconcile was a
- *    semantic no-op: `Fiber.update` never rebinds a running instance's config).
- *    Cordis logger output does not reach the process streams in `dsh web`,
- *    hence the direct stderr write.
+ *    threshold=80000` to stderr. The fix itself arrives earlier, as a boot
+ *    patch (`dsh.bundle.patch` → `patches/preset-standard.patch.yml`) that
+ *    restates the `preset-standard` row's whole config at profile load, before
+ *    any entity mounts — so this line proves the config the engine actually
+ *    mounts with, and a patch that failed to land reads back as a different
+ *    line (the deviation is the evidence). Cordis logger output does not reach
+ *    the process streams in `dsh web`, hence the direct stderr write.
  * 3. the boot stays clean — no patch warnings (`patch: entry … not found`), no
- *    `TargetPressureConfigError` from a bad restatement, no reconcile failure,
- *    and no unhandled rejection/crash (`installFailLoud` labels them
+ *    `TargetPressureConfigError` from a bad restatement, and no unhandled
+ *    rejection/crash (`installFailLoud` labels them
  *    "fatal load failure" / "fatal uncaught exception"; a crash also fails the
  *    `stopDsh` exit-code assertion below).
  *

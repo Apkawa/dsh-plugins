@@ -1,10 +1,11 @@
 # dsh-compaction-fix
 
-Host-only Cordis plugin: fixes dsh's automatic compaction threshold by
-restating the profile's `preset-standard` row with the compaction config
-overrides (hard-coded fix constants; the `Config` schema stays empty until a
-future stage parameterizes them). Configuration and caveats:
-[README.md](./README.md).
+Host-only Cordis plugin: fixes dsh's automatic compaction threshold by shipping
+a boot patch that restates the standard preset's `preset-standard` row with the
+compaction config overrides (hard-coded fix constants; the `Config` schema stays
+empty until a future stage parameterizes them), plus a read-only store-scan
+observable that reports the mounted compaction service's effective config on
+boot. Configuration and caveats: [README.md](./README.md).
 
 Repo-wide rules (style, commits, TDD, sandbox): [../../AGENTS.md](../../AGENTS.md).
 
@@ -25,50 +26,109 @@ skipped silently (diagnostics ride on stderr, invisible on the desktop).
 **Rebuild (`pnpm build`) before committing any `src/` change**, and commit
 `lib/` together with it.
 
+## Mechanism
+
+**Boot patch** — `patches/preset-standard.patch.yml`, declared via
+`dsh.bundle.patch` in `package.json` (array: `./cordis.patch.yml` first, then
+the preset restatement). `dsh-app-boot` reads bundle patches at profile load and
+applies them to the entry data BEFORE any entity mounts, so the overrides reach
+the preset's `register()` and the compaction service comes up with the fixed
+config from the start. The patch file must stay in `files` (GitHub-dep installs
+pack the repo tarball as-is).
+
+The patch is one operation — `- id: preset-standard` with a full `config`
+restatement (id `standard`, name `@deepseek-ai/dsh-agent-preset`) — for two
+reasons:
+
+- Patch semantics are id-targeted whole-key replacement (`target[key] = value`,
+  no deep merge), and nested roster rows (`- id: compaction-basic`) are not
+  patch-addressable at all (`mount()` indexes only top-level ids) — so the
+  restatement has to carry the entire preset config.
+- The previous runtime-reconcile design (updating the live loader row after
+  boot) was a semantic no-op: `Fiber.update` does not rebind a running
+  instance's config, and the preset registers and mounts once at boot.
+
+**Roster strategy: intersection** — the 0.3.0-rc.4 standard roster minus the
+`tool-document` row, the only rc.4-roster package absent on 0.2.1-rc.5 (a roster
+row referencing a missing package breaks the WHOLE preset on 0.2.1-rc.5: boot
+stays READY but sessions fail with `agent-preset/invalid`). 23 top-level + 9
+nested rows; the 4 `!!js` nodes are copied verbatim. Accepted cost: the
+tool-document tool is lost on 0.3.x hosts. The row id `preset-standard` is
+stable across the matrix versions. Maintenance note: the restatement is static —
+an upstream roster change means sessions keep the restated roster until the
+patch file is updated.
+
+**The fix itself**:
+
+- `compaction-basic` gains an explicit `config: {headroomTokens: 8192,
+  maxTokens: 16384}` — the native rc.4 row carries NO config block, so a
+  verbatim copy would keep the pristine 65536 headroom (which collapses the
+  threshold on a 100K window).
+- `tool-result-pruner` sizes restated explicitly:
+  `{thresholdChars: 8192, headChars: 4096, tailChars: 1024}` (already the
+  native values).
+
+**Store-scan observable** — `apply()` starts a scan immediately: every 250 ms
+(30 s deadline) it looks through the realm-global `ctx.reflect.store` for the
+first impl with `name === 'compaction'` and reads `impl.value.config`
+(`thresholdRatio` / `headroomTokens` / `maxTokens`). `thresholdTokens` itself
+lives on `ResolvedCompactSpec` and is computed per routed target at trigger
+time, so the observable derives the reference threshold
+`floor(min(100000 × thresholdRatio, 100000 − headroomTokens))` against a fixed
+reference window W = 100000 — the only deterministic boot-time source; on the
+user's real 100K window it yields the same figure. It writes ONE stderr line
+echoing the MOUNTED values (not fix constants — a patch that failed to land
+reads back as a different line and fails the e2e assertion):
+
+```
+compaction-fix: mounted compaction config: headroom=8192 max=16384 threshold=80000
+```
+
+Past the deadline it writes `compaction-fix: mounted compaction service NOT
+FOUND in store`. The write is a direct `process.stderr.write` (cordis logger
+output does not reach the process streams in `dsh web`); `apply` returns a
+disposer that clears the scan if the plugin row is disposed first.
+
 ## Project structure
 
 Host half only (`src/*.ts`; composition root, unit-tested):
 
 * `index.ts` — composition root: plugin `name` (`compaction-fix`), `inject`
-  (empty; the fix reads the live patch list through the loader service without
-  declaring an inject), the empty `Config` schema, `apply` (defers to a
-  macrotask, then reconciles the restated patch list via
-  `reconcileProfilePatches` — the no-save path; never `loader.update()`), and
-  the exported `buildCompactionPatchList` (the unit-tested pure builder). The
-  reconcile call passes the app root through a version-tolerant `rootContext`
-  helper: cordis ≤4.0 (dsh 0.2.x) exposes it as the plain `ctx.root` property,
-  cordis ≥4.2 (dsh 0.3.x) keys it behind the `Context.root` symbol and rejects
-  the string `root` without an inject.
+  (empty — the observable reads `ctx.reflect`, which is mixed onto every
+  context, so no inject is needed; `sanity.test.ts` pins it), the empty
+  `Config` schema, and `apply` (starts the store-scan observable). The
+  exported pure helpers are unit-tested: `referenceThresholdTokens` (the
+  reference-threshold computation) and `mountedCompactionConfigLine` (the
+  stderr-line format). The store-scan details (`findMountedCompactionConfig`,
+  `isMountedCompactionConfig`) stay module-private.
 
-**Tests**: `tests/unit/server/<module>.test.ts` — vitest node env, in-process
-seam doubles, no network (`pnpm test`, 15 tests). `sanity.test.ts` asserts the
-plugin identity (`name`, `inject`, `apply`); `compaction-patch-list.test.ts`
-pins the builder contract (full preset restatement, nested overrides,
-untouched sibling rows, idempotence, non-mutation, defensive no-ops);
-`compaction-threshold-arithmetic.test.ts` verifies the injected values against
-the upstream threshold formula transcribed verbatim.
+**Tests**: `tests/unit/server/<module>.test.ts` — vitest node env, no network
+(`pnpm test`, 12 tests). `sanity.test.ts` asserts the plugin identity
+(`name`, `inject`, `apply`);
+`compaction-threshold-arithmetic.test.ts` verifies the injected fixture values
+against the upstream threshold formula transcribed verbatim (including the
+pristine-default hazard and the 0.3.x reserved-tokens guard);
+`compaction-observable.test.ts` pins the observable math and line format
+(fixed vs pristine read-back).
 
 **E2E**: `tests/e2e/server/boot.test.ts` — live boot smoke via the vitest
 wrapper `tests-helpers/e2e/dsh-fixture.ts` over the shared core; the version
-matrix via `describe.each(E2E_DSH_VERSIONS)` (`0.2.1-rc.5` + `0.3.0-rc.4`):
-the plugin is listed in the fresh `web` profile, the
-app answers HTTP 200, the startup activation audit reports no inactive entry,
-the plugin's boot-output observable proves the override landed live, and the
-boot stays clean. The observable is a direct `process.stderr.write` — the
-post-reconcile line `compaction-fix: compaction overrides live: compaction-basic
-{…} tool-result-pruner {…}` is read back from the live loader (cordis logger
-output does NOT reach the process streams in `dsh web`, and the reconcile is
-no-save, so nothing on disk or over the broken host RPC channel can prove it);
-the reconcile failure path writes `compaction-fix: reconcile failed: …` to
-stderr the same way, so the lane's negative assertions (no `patch: entry`
-warnings, no `TargetPressureConfigError`, no fail-loud labels) are meaningful.
-The lane polls the output buffer with a 30 s deadline (250 ms interval) against
-the macrotask deferral.
+matrix via `describe.each(E2E_DSH_VERSIONS)` (`0.2.1-rc.5` + `0.3.0-rc.4`),
+5 tests per version (10 total): the plugin is listed in the fresh `web`
+profile, the app answers HTTP 200, the startup activation audit reports no
+inactive entry, the mounted-config observable line is present in the child's
+captured stdout+stderr (polled with a 30 s deadline at a 250 ms interval —
+child rows can stay PENDING until the services they inject resolve), and the
+boot stays clean (no `patch: entry` warnings, no `TargetPressureConfigError`,
+no fail-loud labels).
 
 ## Manifest notes
 
+- `dsh.bundle.patch` (package.json): the boot-patch delivery seam —
+  `["./cordis.patch.yml", "./patches/preset-standard.patch.yml"]`, applied at
+  profile load before entries mount; both files are listed in `files`.
 - `peerDependencies` declares `@deepseek-ai/dsh-app-boot` with the concrete
-  range `>=0.2.0-rc.2 <0.4.0-0` (the reconcile seam; the umbrella
+  range `>=0.2.0-rc.2 <0.4.0-0` (the bundle-patch mechanism seam; the umbrella
   `@deepseek-ai/dsh` peer was replaced by it): the dsh compatibility gate
   checks every `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` peer against the
   running version with `semver.satisfies(runtime, range,
