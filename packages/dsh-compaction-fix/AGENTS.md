@@ -16,6 +16,15 @@ host changes need a full `dsh web` restart.
 `pnpm test:e2e` (vitest boot lane), and `pnpm e2e:live` (manual throwaway
 instance) are separate runs.
 
+**`lib/` is tracked in git** (repo-wide rule — see [root AGENTS.md](../../AGENTS.md)):
+GitHub-dep installs (`github:…#path:/packages/dsh-compaction-fix`) pack the
+repo tarball as-is and never build (no `prepare` script; `typescript` is a
+devDep and is not installed for git deps), so an install without a tracked
+`lib/` produced a package whose `import` failed at boot — the bundle was
+skipped silently (diagnostics ride on stderr, invisible on the desktop).
+**Rebuild (`pnpm build`) before committing any `src/` change**, and commit
+`lib/` together with it.
+
 ## Project structure
 
 Host half only (`src/*.ts`; composition root, unit-tested):

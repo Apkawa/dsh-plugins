@@ -1,6 +1,5 @@
 dsh
 node_modules
-lib
 *.tsbuildinfo
 dist
 examples/tmp/

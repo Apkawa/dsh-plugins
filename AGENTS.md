@@ -40,6 +40,16 @@ Hard constraints:
 
 The dsh compatibility gate — on both matrix versions — validates plugin `peerDependencies` whose names match `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` against the running version with `semver.satisfies(runtime, range, { includePrerelease: true })`; `catalog:` is not a valid range, so `dsh plugin add` rejects with `dsh: installation rejected: Plugin … requirements {…}` and the plugin stays disabled. Our manifests therefore declare concrete ranges (`>=0.2.0-rc.2 <0.4.0-0` satisfies both matrix versions under that prerelease-inclusive check). Tooling devDependencies may keep `catalog:`; other peers (`cordis`, `schemastery`) are never checked.
 
+## Build output in git
+
+Compiled `lib/` directories are tracked in git on purpose: GitHub-dep installs
+(`github:…#path:/packages/<name>`) pack the repo tarball as-is and never run a
+build (no `prepare` script; devDependencies are not installed for git deps), so
+an untracked `lib/` installs a plugin that cannot be imported — its bundle is
+then skipped silently at boot. Rebuild (`pnpm -r build`, or per package) and
+commit `lib/` together with any `src/` change. `image-editor`'s `dist/` stays
+ignored: it is a standalone library, not a git-distributed plugin.
+
 ## Hard rules
 
 - **Temporary files go in `./.tmp/`:** all temporary/scratch project files — screenshots, logs, ralph reports, scratch notes, intermediate artifacts — MUST be created in `./.tmp/` (repo root, git-ignored). Never scatter them across the working tree or tracked directories.
