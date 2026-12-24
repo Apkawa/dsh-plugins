@@ -8,6 +8,7 @@
 - 2026-12-24T20:28:00+03:00 -- v1.1, решение пользователя на review: **вариант B** (boot-оверрайд строки `preset-standard`). Open question 1 закрыта; секция «Рекомендация» заменена на «Решение». Вариант A остаётся задокументированной рассмотренной альтернативой.
 - 2026-12-24T22:04:00+03:00 -- v1.2, итоги spikes S1+S2 (research.md `## spike-s1-0-2-1-roster-failure-mode`, `## spike-s2-js-merge-capability`): row-only заметка варианта B **опровергнута** — roster-строка с отсутствующим пакетом молча ломает ВЕСЬ пресет на 0.2.1-rc.5 (record.broken + проглоченная ошибка + буферизованный warn; сессии падают с `agent-preset/invalid`, boot остаётся READY); `!!js`-альтернатива закрыта — мердж невозможен (inert на compose-этапе, EntryGroup-интерполяция для `preset-standard` скипается, сырой узел валит схему AgentPreset → entry inactive); статический whole-config restatement — единственный patch-вариант; nested roster-строки не patch-addressable. Row id `preset-standard` стабилен между версиями. **Стратегия roster'а (пересечение vs per-version) — на решение пользователя** (open question 6).
 - 2026-12-24T23:11:00+03:00 -- v1.3, решение пользователя на review: **стратегия roster'а (b) — пересечение** (rc.4-roster минус строка `tool-document`, 27 строк; единственный патч). Open question 6 закрыта. Принятая цена: потеря тулзы tool-document на 0.3.x-хостах. Вариант (d) (полный roster + `disabled: !!js`, нативный прецедент tool-plugin-manager) — отложен как возможный follow-up spike для возврата tool-document.
+- 2026-12-24T23:27:00+03:00 -- v1.4, итоги TDD red-шага (e2e boot-лэнь переписан под mounted-config observable; red verified на полной матрице: 2 failed | 8 passed, обе версии падают ровно на новом утверждении — observable отсутствует, boot healthy). Правка spec: `thresholdTokens` НЕ входит в mounted `ResolvedConfig` (живёт на `ResolvedCompactSpec`, вычисляется per routed target на триггере через `resolveCompactSpec`) — observable вычисляет reference-threshold из смонтированных `thresholdRatio`/`headroomTokens` при фиксированном reference-окне 100K (единственный детерминированный источник на session-less boot). Риски green: store-видимость compaction-impl при session-less boot не доказана (fallback — seeding llm-stub); assertion `reconcile failed` becomes vacuous после удаления механизма — cleanup в green.
 
 ## Проблема
 
@@ -206,10 +207,22 @@ standard.patch.yml rc.4 НЕ несёт config-блок — verbatim-копия 
 - **Новый observable**: на boot плагин сканирует `ctx.reflect.store` (публичный,
   precedent — собственный scan `leakedServices` в registry,
   `agent-preset-registry/src/mount.ts:69-83`) по `impl.name === 'compaction'`,
-  читает `impl.value.config` (публичный `readonly config: ResolvedConfig`:
-  headroomTokens/maxTokens/thresholdTokens — факт 1) и пишет в stderr строку
-  вида `compaction-fix: mounted compaction config: headroom=8192 max=16384
-  threshold=80000`.
+  читает `impl.value.config` (публичный `readonly config: ResolvedConfig` =
+  thresholdRatio/headroomTokens/maxTokens/… — v1.4: `thresholdTokens` туда НЕ
+  входит; он живёт на `ResolvedCompactSpec` и вычисляется per routed target на
+  триггере через `resolveCompactSpec`) и пишет в stderr строку вида
+  `compaction-fix: mounted compaction config: headroom=8192 max=16384
+  threshold=80000`: headroom/max — значения из смонтированного конфига
+  (прямое доказательство, что патч доехал), threshold — reference-вычисление
+  `floor(min(W×ratio, W−headroom))` из смонтированных thresholdRatio/
+  headroomTokens при фиксированном reference-окне W=100000 (единственный
+  детерминированный источник на session-less boot; на реальном 100K-окне даёт
+  те же 80000).
+- **Риск store-видимости (v1.4, red-шаг)**: не доказано, что при session-less
+  keyless-буте compaction-impl вообще появляется в `ctx.reflect.store`
+  (injects llm/tokenMeter/sessions/sessionProjections); green проверяет
+  эмпирически, fallback — seeding llm-stub в boot-лэнь. Scan обрабатывает
+  >1 совпадение defensively (все impl'ы несут фикс-значения).
 - **Polling**: preset-поддеревья монтируются сразу, но child-строки могут
   активироваться позже (PENDING до resolve injects — факт 9); существующий
   шаблон poll 30s/250ms подходит.
