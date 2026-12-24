@@ -45,13 +45,13 @@ Spec — [spec.md](./spec.md); research — [research.md](./research.md).
 **Коммит:** `fix(compaction-fix): deliver overrides via boot patch before preset mount`
 
 ## Stage 3 — Docs + верификация
-- [ ] Обновить `packages/dsh-compaction-fix/AGENTS.md` (механизм: boot-патч через `dsh.bundle.patch`, store-scan observable; runtime-reconcile удалён) + README (если есть)
-- [ ] Полные quality checks: `pnpm typecheck`, `pnpm test`, e2e-матрица
-- [ ] Ручной smoke: `pnpm e2e:live` на 0.3.0-rc.4 — boot + observable-строка присутствует
-- [ ] Acceptance run: все проверки green; доки соответствуют механизму
+- [x] Обновить `packages/dsh-compaction-fix/AGENTS.md` (механизм: boot-патч через `dsh.bundle.patch`, store-scan observable; runtime-reconcile удалён) + README (если есть) — AGENTS.md переписан (секция Mechanism: boot-патч применяется при profile load до монтирования сущностей; whole-config restatement — id-targeted update без deep merge, nested-строки не patch-addressable; reconcile = Fiber.update semantic no-op; intersection-roster rc.4 − tool-document, 23 top-level + 9 nested, 4 `!!js` verbatim; явный compaction-basic конфиг — нативная строка его не несёт; observable 250ms/30s + 100K-reference threshold; тесты 12 unit / 10 e2e); README — два устаревших «no-save reconcile seam» заменены на boot-патч формулировки; root AGENTS.md (строка 25) точна — не редактировалась; коммит `c93bc7d`
+- [x] Полные quality checks: `pnpm typecheck`, `pnpm test`, e2e-матрица — typecheck exit 0; unit 12/12; e2e 10/10 (0.2.1-rc.5 + 0.3.0-rc.4), без flake-перезапусков; lib/-дрейфа нет (docs-only)
+- [x] Ручной smoke: `pnpm e2e:live` на 0.3.0-rc.4 — boot + observable-строка присутствует — CLI `e2e:live` буферизует stdout/stderr ребёнка без эха, поэтому smoke выполнен scratch-скриптом (`.tmp/live-smoke.ts`) над тем же shared-ядром (launchDsh/stopDsh, путь scripts/e2e-live.ts): реальный throwaway 0.3.0-rc.4 host (порт 3081, изолированный `.tmp/dsh-e2e-*` дом), захвачена ровно строка `compaction-fix: mounted compaction config: headroom=8192 max=16384 threshold=80000`, clean stop (exit 0, temp root удалён, сиротских процессов нет)
+- [x] Acceptance run: все проверки green; доки соответствуют механизму — пакетный AGENTS.md / README / header-комментарий boot.test.ts описывают shipped-механизм (boot-патч + mounted-config observable); git diff boot.test.ts — comment-only, ноль изменений логики/ассерций; коммит `c93bc7d` (3 файла)
 
 **Критерий:** все quality checks зелёные; smoke `e2e:live` подтверждает observable.
 **Коммит:** `docs(compaction-fix): document boot-patch mechanism`
 
 ## Stage 4 — Завершение
-- [ ] Отчёт о готовом состоянии пользователю; запрос подтверждения архивации (без подтверждения не архивировать)
+- [~] Отчёт о готовом состоянии пользователю; запрос подтверждения архивации (без подтверждения не архивировать) — отчёт + запрос отправлены; ждём подтверждения пользователя (после него: `[x]` + перенос директории в `archive/`)
