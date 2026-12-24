@@ -1,0 +1,57 @@
+# 2026-12-24_compaction-fix-own-preset: план реализации (доработка dsh-compaction-fix через boot-патч, вариант B)
+
+Spec — [spec.md](./spec.md); research — [research.md](./research.md).
+
+**Формат:** каждая стадия = TDD (red test → green implementation → refactor) + коммит в конце.
+Этот файл — **живой прогресс-журнал**: статусы обновляются по ходу работы.
+
+Легенда: `[ ]` не начато · `[~]` в процессе · `[x]` готово.
+
+Заметки:
+
+- Тег задачи (`own-preset`) предшествует решению на review; выбранный подход —
+  вариант B: boot-оверрайд строки `preset-standard` через `dsh.bundle.patch` (spec v1.1).
+- e2e-прогоны: изолированный `DSH_HOME` под `.tmp/dsh-e2e-*`, provisioned-рантаймы
+  под `.tmp/dsh-versions/<v>`; реальный `~/.dsh` не трогать. Матрица:
+  `0.2.1-rc.5` + `0.3.0-rc.4`.
+
+---
+
+## Stage 0 — Research + spec + plan
+- [x] Research R1–R5: qol-bundle-patches, linux-host-wiring, preset-shape-mechanics, test-observability, version-compat (5 секций в research.md)
+- [x] spec.md v1 написана; решение пользователя на review — **вариант B** (Changes v1.1)
+- [x] plan.md написан
+
+**Критерий:** draft/spec/research/plan существуют в директории задачи; research покрывает все 5 пунктов; spec v1 имеет `Created` + `Changes`; решение зафиксировано.
+**Коммит:** `docs: spec and plan for compaction-fix rework via boot patch`
+
+## Stage 1 — Spikes (закрытие open questions 2–3)
+- [ ] Spike S1 (0.2.1-rc.5 roster): существует ли строка `preset-standard` с тем же id на 0.2.1-rc.5 и каков failure mode, когда restated-roster ссылается на пакеты, отсутствующие в этой версии (слом whole-preset vs row-only)? → решение стратегии roster'а для матрицы (статический 0.3-restatement / roster-пересечение / per-version); findings дописываются в research.md
+- [ ] Spike S2 (`!!js`): могут ли выражения в патч-конфиге читать/мерджить существующий конфиг целевой entry? Если да — динамический частичный оверрайд вместо статического restatement (снимает дрейф); findings дописываются в research.md; при смене подхода — правка spec + Changes-запись
+- [ ] Acceptance run: оба spike отчитаны с evidence (команды + вывод); open questions 2–3 spec закрыты
+
+**Критерий:** стратегия roster'а и стиль restatement (статический vs `!!js`-мердж) определены с evidence.
+**Коммит:** N/A (только research; сворачивается в коммит Stage 2 или отдельный `docs` при правке spec)
+
+## Stage 2 — TDD: mounted-config observable (red → green)
+- [ ] Red: переписать утверждение e2e boot-лэнь (`packages/dsh-compaction-fix/tests/e2e/boot.test.ts`) — вместо loader-based observable утверждать строку `compaction-fix: mounted compaction config: headroom=8192 max=16384 …` (poll, шаблон 30s/250ms); сохранить утверждения clean boot / no inactive entries; прогон на 0.3.0-rc.4 → записать red evidence (строки нет на текущем плагине)
+- [ ] Delivery: `packages/dsh-compaction-fix/patches/preset-standard.patch.yml` — полный restatement конфига standard-пресета (источник: `standard.patch.yml` 0.3.0-rc.4 + итоги S1/S2) с фиксированной компактной группой (headroom 8192 / max 16384) и pruner (8192/4096/1024); `package.json`: `dsh.bundle.patch` + патч-файл в `files`; peer-range без изменений
+- [ ] Observable: переработка `src/index.ts` — удалить runtime-reconcile-механизм (`buildCompactionPatchList` / `reconcileProfilePatches` / `describeLiveCompactionState`), добавить store-scan observable (после `loader.await()` poll `ctx.reflect.store` → `impl.name === 'compaction'` → `impl.value.config` → stderr-строка); unit-тесты на экспортируемую логику форматирования
+- [ ] Build gate: `pnpm build` (lib/ в git) + `pnpm typecheck` + `pnpm test` в директории пакета
+- [ ] Matrix green: прогон e2e boot-лэнь на полной матрице (0.2.1-rc.5 + 0.3.0-rc.4) — новое утверждение проходит, clean boot / no inactive entries сохранены
+- [ ] Refactor/cleanup + acceptance run: независимый verifier — green на обеих версиях матрицы, старого observable в коде не осталось
+
+**Критерий:** mounted-config утверждение проходит на обеих версиях матрицы; lib/ пересобран; typecheck/test green.
+**Коммит:** `fix(compaction-fix): deliver overrides via boot patch before preset mount`
+
+## Stage 3 — Docs + верификация
+- [ ] Обновить `packages/dsh-compaction-fix/AGENTS.md` (механизм: boot-патч через `dsh.bundle.patch`, store-scan observable; runtime-reconcile удалён) + README (если есть)
+- [ ] Полные quality checks: `pnpm typecheck`, `pnpm test`, e2e-матрица
+- [ ] Ручной smoke: `pnpm e2e:live` на 0.3.0-rc.4 — boot + observable-строка присутствует
+- [ ] Acceptance run: все проверки green; доки соответствуют механизму
+
+**Критерий:** все quality checks зелёные; smoke `e2e:live` подтверждает observable.
+**Коммит:** `docs(compaction-fix): document boot-patch mechanism`
+
+## Stage 4 — Завершение
+- [ ] Отчёт о готовом состоянии пользователю; запрос подтверждения архивации (без подтверждения не архивировать)
