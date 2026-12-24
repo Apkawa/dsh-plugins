@@ -1,0 +1,7 @@
+# The compaction-fix bundle patch: inserts the compaction-fix plugin row into
+# any profile that installs this package. The host half fixes dsh's automatic
+# compaction threshold by restating the standard preset's compaction config at
+# boot (live, no-save; see README.md).
+- insert:
+    - id: compaction-fix
+      name: '@apkawa/dsh-compaction-fix'

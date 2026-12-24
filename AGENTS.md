@@ -22,6 +22,7 @@ applies to the whole repo.
 * [`packages/dsh-web-search-ddgs`](./packages/dsh-web-search-ddgs/AGENTS.md) — keyless web-search provider for the `web_search` tool on ddgs (host-only Cordis plugin).
 * [`packages/dsh-attach-editor`](./packages/dsh-attach-editor/AGENTS.md) — image annotation for session attachments before send: the composer attachment rail (shadows the shipped one) + the "Annotate image" right-sidebar tab; save replaces the attachment (host + client halves; the editor itself lives in [`packages/image-editor`](./packages/image-editor/AGENTS.md), a dependency-free standalone package).
 * [`packages/dsh-ghl`](./packages/dsh-ghl/AGENTS.md) — read-only GitHub-issue integration: the host serves the repo's issues over the `/ghl` RPC channel, the client shows them in an "Issues" right-sidebar tab (Cordis plugin, host + client halves).
+* [`packages/dsh-compaction-fix`](./packages/dsh-compaction-fix/AGENTS.md) — fixes the compaction threshold on small context windows (e.g. 100K) by restating the standard preset's `compaction-basic` headroom/max tokens and tool-result-pruner sizes at boot (host-only Cordis plugin).
 
 ## E2E
 
