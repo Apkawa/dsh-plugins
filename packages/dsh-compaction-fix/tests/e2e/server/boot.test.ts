@@ -10,30 +10,44 @@ import { E2E_DSH_VERSIONS } from '@root/tests-helpers/e2e/dsh.ts'
  * 1. the plugin row activates cleanly — the startup activation audit reports no
  *    inactive entry (`app-boot` writes "warning: N entries did not activate" to
  *    the child's stderr when a row fails to activate),
- * 2. the compaction config override visibly lands — the plugin's deferred
- *    reconcile restates the `preset-standard` row through the no-save
- *    `reconcileProfilePatches` seam and writes the LIVE nested compaction state
- *    (read back from the loader afterwards) to stderr as
- *    `compaction-fix: compaction overrides live: …`; cordis logger output does
- *    not reach the process streams in `dsh web`, hence the direct write,
+ * 2. the MOUNTED compaction service received the fixed config — the plugin
+ *    scans `ctx.reflect.store` for the `compaction` impl, reads the mounted
+ *    resolved config (`headroomTokens` / `maxTokens` plus the mounted
+ *    `thresholdRatio`), derives the pressure threshold the fix yields for the
+ *    reference 100K window — floor(min(100000 × 0.8, 100000 − 8192)) = 80000,
+ *    per the compaction-basic threshold math — and writes the line
+ *    `compaction-fix: mounted compaction config: headroom=8192 max=16384
+ *    threshold=80000` to stderr. This proves the trigger the engine actually
+ *    mounts, not the loader-row options (the previous runtime reconcile was a
+ *    semantic no-op: `Fiber.update` never rebinds a running instance's config).
+ *    Cordis logger output does not reach the process streams in `dsh web`,
+ *    hence the direct stderr write.
  * 3. the boot stays clean — no patch warnings (`patch: entry … not found`), no
  *    `TargetPressureConfigError` from a bad restatement, no reconcile failure,
  *    and no unhandled rejection/crash (`installFailLoud` labels them
  *    "fatal load failure" / "fatal uncaught exception"; a crash also fails the
  *    `stopDsh` exit-code assertion below).
  *
- * The reconcile is deferred to a macrotask after plugin apply, so the presence
- * assertion polls the output buffer with a deadline instead of reading it once.
+ * Polling rationale: the preset subtree mounts eagerly at boot, but child rows
+ * stay PENDING until the host services they inject resolve, so a store scan can
+ * miss the `compaction` impl momentarily; the presence assertion polls the
+ * output buffer with a 30 s deadline at a 250 ms interval instead of reading it
+ * once.
  *
  * Version parameterization: the repo matrix — `E2E_DSH_VERSIONS`
- * (`0.2.1-rc.5` + `0.3.0-rc.4`) from `@root/tests-helpers/e2e/dsh.ts`. On the
- * pristine 0.3.0-rc.4 preset the tool-result-pruner targets ship already and
- * compaction-basic has no config (defaults), so the override still has to
- * land; the observable line is identical on both versions.
+ * (`0.2.1-rc.5` + `0.3.0-rc.4`) from `@root/tests-helpers/e2e/dsh.ts`. The
+ * observable line is identical on both versions: the boot patch restates the
+ * `preset-standard` row with the fixed compaction group on either host, and the
+ * mounted service reports the same fixed values.
  */
 
-/** The exact observable line the plugin writes once the override is live (values read back from the loader, not restated here). */
-const LIVE_OVERRIDE_LINE = 'compaction-fix: compaction overrides live: compaction-basic {"headroomTokens":8192,"maxTokens":16384} tool-result-pruner {"thresholdChars":8192,"headChars":4096,"tailChars":1024}'
+/**
+ * The exact observable line the plugin writes once the MOUNTED compaction
+ * service carries the fixed config (headroom/max read back from the mounted
+ * impl; threshold derived from the mounted thresholdRatio and the reference
+ * 100K window: floor(min(100000 × 0.8, 100000 − 8192)) = 80000).
+ */
+const MOUNTED_CONFIG_LINE = 'compaction-fix: mounted compaction config: headroom=8192 max=16384 threshold=80000'
 
 describe.each(E2E_DSH_VERSIONS)('compaction-fix e2e (live dsh web, %s)', (version) => {
   let handle: DshHandle | undefined
@@ -64,21 +78,20 @@ describe.each(E2E_DSH_VERSIONS)('compaction-fix e2e (live dsh web, %s)', (versio
     expect(output).not.toContain('startup failed')
   })
 
-  it('lands the compaction override: the live nested config is restated', async () => {
+  it('lands the compaction override: the mounted compaction service reports the fixed config', async () => {
     let output = handle!.readOutput()
     const deadline = Date.now() + 30_000
-    while (!output.includes(LIVE_OVERRIDE_LINE) && Date.now() < deadline) {
+    while (!output.includes(MOUNTED_CONFIG_LINE) && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 250))
       output = handle!.readOutput()
     }
-    expect(output).toContain(LIVE_OVERRIDE_LINE)
+    expect(output).toContain(MOUNTED_CONFIG_LINE)
   })
 
   it('boots clean: no patch warnings, no TargetPressureConfigError, no crash', async () => {
     const output = handle!.readOutput()
     expect(output).not.toContain('patch: entry')
     expect(output).not.toContain('TargetPressureConfigError')
-    expect(output).not.toContain('reconcile failed')
     expect(output).not.toContain('fatal load failure')
     expect(output).not.toContain('fatal uncaught exception')
   })
