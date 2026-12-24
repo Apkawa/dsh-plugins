@@ -222,3 +222,99 @@ Research question: does the own-preset mechanism (bundle-declared patch files + 
 3. The existing follow-up "rc.5 drift check for the registry package via git diff" (last bullet of `test-observability`) is closed by facts 2-3, 12: the registry src differs across tags only by the additive 0.3.x changes noted, and rc.4→rc.5 is version bumps only.
 4. qol's per-tag history (`v0.2.0` → `v0.3.10` on `git ls-remote --tags origin`) documents the roster-maintenance cost on 0.2.x hosts; whether dsh-compaction-fix's e2e should pin a roster snapshot per matrix version is a design-phase decision.
 5. The current e2e only proves the restatement line lands (`LIVE_OVERRIDE_LINE`, `packages/dsh-compaction-fix/tests/e2e/server/boot.test.ts`) — with the own-preset rework the assertion surface changes to "own preset registered + registry default flipped + fixed compaction config live"; the `test-observability` section (facts 3, 8, 10) bounds the options.
+
+## spike-s1-0-2-1-roster-failure-mode
+
+Resolves open question 2 (`spec.md:211-213`: presence/id of `preset-standard` on 0.2.1-rc.5 and the failure mode of roster rows with missing packages, whole-preset vs row-only → roster strategy) and closes follow-ups 1-2 above. Probe ran on the provisioned `0.2.1-rc.5` tree (`.tmp/dsh-versions/0.2.1-rc.5`), artifacts under `.tmp/dsh-e2e-spike-s1/`.
+
+### Facts
+
+1. **Row id `preset-standard` is stable across the matrix; the id-targeted restatement lands.** The rc.5 native patch (`.tmp/spike-s1-standard-rc5.patch.yml:5-8`) and the rc.4 source (`.tmp/spike-s1-standard-rc4.patch.yml:5-8`) both declare `- id: preset-standard` / `name: '@deepseek-ai/dsh-agent-preset'` / `config.id: standard`. `--dump-config` proof: `.tmp/dsh-e2e-spike-s1/dump-rc4-full.yml:631-632` shows the patched row landing on `preset-standard`. The fix's `PRESET_ROW_ID = 'preset-standard'` (`packages/dsh-compaction-fix/src/index.ts:29`) matches. → No id drift; a `- id: preset-standard` operation targets the right row on both versions.
+
+2. **A missing-package row fails the WHOLE preset, not just the row.** Source trace on tag `dsh-v0.2.1-rc.5`:
+   - The compatibility preflight does NOT deny a row for an unresolvable package: `manifestOf` returns `undefined` for bare specifiers it cannot resolve (`tag:dsh-v0.2.1-rc.5:packages/boot/app-boot/src/compatibility-preflight.ts:29`); denial happens only on a compatibility conflict and prints `dsh: disabling profile plugin <label>: <reason>` to stderr. No such line appeared in any probe variant → the rows reached the Loader enabled.
+   - The row import fails → cordis-plugin-loader@1.0.6 `Entry._init()` catches the import error, calls `ctx.logger.error(error)`, and returns WITHOUT setting `this.fiber` (bundle `lib/index.js`).
+   - `auditRows` reports enabled rows with `fiber === undefined` as failed: `tag:dsh-v0.2.1-rc.5:packages/preset/agent-preset-registry/src/mount.ts:134` (`auditRows`), `:139` (`if (entry.disabled) continue`), `:142` (`failed.push("<id> (<name>): never started")`).
+   - `mountPreset` rejects the mount: `mount.ts:204` (`mountPreset`), `:193` docstring "Failed rows and root-realm service leaks reject the mount", `:212` (`if (audit.failed.length > 0) throw new Error(audit.failed.join('\n'))`).
+   - The registry `activate()` catches the throw, marks the WHOLE record broken and disposes it: `tag:dsh-v0.2.1-rc.5:packages/preset/agent-preset-registry/src/index.ts:103` (`activate`), `:118` (`record.broken = (error as Error).message`), `:119` (`owner.logger.warn(...)`), then `scope.dispose()`; it never rethrows.
+   - `register()` awaits `record.ready` and resolves anyway (`index.ts:98-99`) → boot reaches ready despite the broken preset.
+   - The warn is invisible on a successful boot: dsh registers a diagnostics exporter that BUFFERS warn/error into `startupLogs` (`tag:dsh-v0.2.1-rc.5:packages/boot/app-boot/src/index.ts:1212-1215`), surfaced only when boot throws `StartupError` (`:1248`). On a successful boot the buffer is discarded → no stderr warn.
+   - Session creation then fails: `mount()` → `retain()` (`index.ts:282`) on a broken record → `diagnostic()` returns `record.broken` when `generation === undefined` (`index.ts:137`) → `throw new RemoteError('agent-preset/invalid', ...)` (`index.ts:243`).
+   → On 0.2.1-rc.5 a static rc.4 restatement (which references `@deepseek-ai/dsh-tool-document`, absent from rc.5 — fact 4) breaks the ENTIRE `preset-standard` record: the compaction group does NOT survive, and new sessions lose the default preset. This refutes the spec's row-only safety assumption (`spec.md:140-141`).
+
+3. **Probe corroboration (provisioned 0.2.1-rc.5).** All four variants booted ready + exit 0 with 0 preset warns / 0 other errors (`.tmp/dsh-e2e-spike-s1/probe-results.json`): `control`, `rc4-full` (full rc.4 restatement incl. `tool-document`), `rc4-minus-doc` (restatement minus the `tool-document` row), `rc5-bogus` (restatement + a bogus `@deepseek-ai/dsh-does-not-exist-xyz` row). Each boot log is a single ready line (`boot-rc4-full.log`: `dsh web: http://127.0.0.1:39102/?token=...`). The clean boot of `rc4-full`/`rc5-bogus` is EXACTLY what the whole-preset-break + swallowed-error + buffered-warn chain predicts — it does NOT indicate a healthy preset.
+
+   Exact probe command (per variant; launcher flags BEFORE app args, isolated `DSH_HOME`, keyless):
+   ```
+   DSH_HOME=$PWD/.tmp/dsh-e2e-spike-s1/boothomes/<variant> \
+   DSH_AGENTS_HOME=$PWD/.tmp/dsh-e2e-spike-s1/agents \
+   DSH_TELEMETRY_DISABLED=1 \
+   pnpm_config_store_dir=$PWD/.cache/pnpm/v11 \
+   .tmp/dsh-versions/0.2.1-rc.5/node_modules/.bin/dsh web \
+     --patch .tmp/dsh-e2e-spike-s1/<patch>.yml --port <n> --no-open
+   ```
+   Row-landing proof: `... dsh --dump-config --patch .tmp/dsh-e2e-spike-s1/patch-rc4-full.yml --profile web` → `dump-rc4-full.yml` (1243 lines); `preset-standard` at `:631-632`, patched roster carries `tool-cordis` (`:793-794`) and `tool-document` (`:797-798`), compaction group present with `tool-result-pruner` sizes.
+
+4. **`tool-document` is the ONLY rc.4 roster package missing from rc.5.** Package-presence sweep of every `@deepseek-ai/*` name in `.tmp/spike-s1-standard-rc4.patch.yml` against `.tmp/dsh-versions/0.2.1-rc.5/node_modules/.pnpm/`: 27/28 present; only `dsh-tool-document` ABSENT. `dsh-tool-cordis` — an rc.4-roster-only row per fact 10 — IS present in both runtimes, so its row is safe to keep. `dsh-tool-subagent-list-agents` is absent from BOTH runtimes and is not a standard-roster row (non-issue; closes prior open item (i)). → The minimal intersection is "rc.4 roster minus the `tool-document` row" (`.tmp/spike-s1-standard-rc4.patch.yml:129-130`).
+
+5. **The currently-shipped fix already avoids this failure mode.** `packages/dsh-compaction-fix/src/index.ts:73-80` (`buildCompactionPatchList`) reads the LIVE patch list from `loader.entries()` and restates ONLY the compaction overrides into `compaction-basic`/`tool-result-pruner` (constants at `:34-35`; both packages present in both runtimes), carrying every sibling row through untouched; `reconcileCompactionFix` (`:126-156`) applies it via `reconcileProfilePatches`. The restated roster IS the live roster, so it can never reference a package absent from the running runtime. The spec's v1.1 plan removes this mechanism in favour of a static boot patch (`spec.md:150-152`), which is what re-introduces the roster question this spike answers.
+
+### Constraints
+
+1. A static restatement written against rc.4's `standard.patch.yml` is UNSAFE as-is on 0.2.1-rc.5: the `tool-document` row (`.tmp/spike-s1-standard-rc4.patch.yml:129-130`) names a package absent from rc.5, and a missing-package row fails the whole preset (fact 2) → on rc.5 the compaction group dies AND new sessions fail with `agent-preset/invalid`. Option (a) "static rc.4 restatement as-is" is rejected.
+2. Roster intersection is the minimal safe static strategy: drop the `tool-document` row, keep the other 27 rows (all packages present in both runtimes — fact 4). Intersection is defined by PACKAGE presence in both trees (constraint 4 of `preset-shape-mechanics`), not row presence in a roster: `tool-cordis` is an rc.4-only row but its package is in both, so it is safe to keep.
+3. Per-version patch handling (option c) is the alternative if the intersection loss (rc.4 sessions losing the `tool-document` tool) is unacceptable; it costs two patch files / a version-conditional bundle. The live-roster mechanism (fact 5) is a third option that needs no roster maintenance at all.
+4. The failure is SILENT at boot: boot stays ready, the registry warn is buffered and discarded (facts 2, 3), so an e2e "clean boot / no stderr" assertion does NOT prove preset health. Any e2e for a static restatement must assert the preset actually mounted (e.g. the compaction-fix boot-output observable, or a session-creation probe), not just absence of stderr.
+5. The rc.4 native `compaction-basic` row carries NO config block (`.tmp/spike-s1-standard-rc4.patch.yml:76-77`; `grep headroomTokens|maxTokens dump-rc4-full.yml` → empty), so a static restatement copied verbatim would ship the pristine 65536 default — the fix is a no-op. The restatement must explicitly ADD `headroomTokens: 8192` / `maxTokens: 16384` (the pruner sizes `thresholdChars: 8192 / headChars: 4096 / tailChars: 1024` are already native at `:82-85` and equal to the fix values, but should be restated explicitly for symmetry). The current mechanism injects these at `packages/dsh-compaction-fix/src/index.ts:34-35`.
+
+### Open follow-ups
+
+1. No direct empirical observation of `record.broken` / session-creation failure was possible: the host RPC channel is broken on both matrix versions and the registry warn is buffered (invisible on a successful boot). The whole-preset conclusion rests on the rc.5 source trace (fact 2) + indirect probe corroboration (fact 3). A decisive empirical check would need a fixed RPC channel or a boot-time diagnostic hook that surfaces `startupLogs` on success.
+2. If a static restatement is chosen, enumerate the final intersection roster (rc.4 roster minus `tool-document`) and pin it in the e2e; confirm the `tool-document` tool loss on rc.4 is acceptable (it is the only casualty of the intersection).
+3. Reconcile with the spec's v1.1 decision: the shipped live-roster mechanism (fact 5) is version-safe without roster maintenance, while the planned static boot patch requires the intersection/per-version handling above. The spike result (whole-preset failure) is the evidence the spec's "при сломе всего пресета — roster-пересечение или per-version-обработка" branch (`spec.md:139-140`) anticipated; its row-only safety note (`spec.md:140-141`) does NOT hold.
+
+## spike-s2-js-merge-capability
+
+Question (spec open question 3): can a boot patch express the compaction overrides as a `!!js` merge expression that READS the target entry's existing config (live roster) and REPLACES only the compaction rows — instead of statically restating the whole roster? Answer: NO on every link of the chain. Evidence below; probe artifacts under `.tmp/dsh-e2e-spike-s2/`.
+
+### Facts
+
+1. **`!!js` is inert data at patch-compose time.** The tag parses to `{ __jsExpr: source }` (`dsh/vendor/include/src/index.ts:23-32`); `applyPatches` structured-clones and moves data only, with no evaluation pass (`dsh/vendor/include/src/patch.ts:105-106`). Empirical: `--profile web --dump-config --patch .tmp/dsh-e2e-spike-s2/patch-js-merge.yml` on rc.4 → `dump-rc4-jsmerge.yml:771-783` shows `preset-standard`'s whole config collapsed to the raw `!!js >` node (roster subtree gone; 1272 lines vs 1430 control); the other four presets (`preset-chat:785`, `preset-ptc:824`, `preset-minimal:999`, `preset-cordis:1096`) are untouched. `--dump-config` is boot-free and never evaluates `!!js` (`dsh/apps/cli/src/dump-config.ts:1-7`), so the dump IS the composed tree that boot mounts.
+
+2. **The only evaluation point is fiber config-resolution, bound to the cordis Context alone.** `evaluate()` builds `new Function('ctx', 'expr', 'with (ctx) { return eval(expr) }')` (`dsh/vendor/loader/src/config/utils.ts:5-9`) — bindings are the cordis Context properties (+ JS globals like `process`). There is NO binding for the entry's previous config, the patch list, or the composed tree. Binding probe on a non-group row (`patch-jsprobe-hmr.yml`, `- id: hmr` + throwing expression): boot audit surfaced `S2-PROBE ctxFiber=object hasEntry=true cfg={"__jsExpr":"throw new Error(...` — so `ctx.fiber.entry.options.config` IS reachable and exposes the entry's OWN composed config as RAW data (the un-interpolated node), but nothing else.
+
+3. **`preset-standard` is an EntryGroup carrier → its config is NEVER interpolated → a row-level `!!js` on it is never evaluated.** The loader skips interpolation for group carriers (`dsh/vendor/loader/src/index.ts:129` `if (fiber.runtime?.callback[EntryGroup.key]) return config`); AgentPreset declares `static [EntryGroup.key] = true` (`dsh/packages/preset/agent-preset/src/index.ts`). Verified in BOTH published runtimes: rc.4 loader 1.2.1 `lib/index.js:1027` and rc.5 loader 1.0.6 `lib/index.js:610` ship the identical skip, and AgentPreset in both versions carries the carrier flag + `plugins: z.array(z.any()).required()`.
+
+4. **The merge expression kills the preset on both matrix versions.** Boot `rc4-jsmerge` and `rc5-jsmerge` (isolated `DSH_HOME`, keyless): both reach READY (`dsh web: http://127.0.0.1:39201/...` / `:39203`) — silent at the surface — but the startup audit writes to stderr (`dsh/packages/boot/app-boot/src/index.ts:1305` `auditStartupEntries`, default warn → `process.stderr.write`; `preset-standard` is NOT in `requiredStartupEntryIds` at `:1053`, so boot continues):
+   ```
+   dsh: warning: 1 entry did not activate
+   preset-standard (@deepseek-ai/dsh-agent-preset): ValidationError: invalid config:
+     - $.id missing required value (at id)
+   ```
+   stack: `Fiber.resolveConfig (cordis/lib/index.js:690)` → waterfall → `Loader.ctx.on.prepend (loader/lib/index.js:1017)`. The raw `{__jsExpr}` node hits the AgentPreset schema (requires `id` + `plugins`) → entry inactive → the standard preset never registers → every new standard session fails. NOTE the failure layer differs from S1's: there the entry activated and the roster died INSIDE the preset registry (warn buffered, silent); here the entry itself fails validation and the audit surfaces it — still no hard error, boot stays ready.
+
+5. **Nested roster rows are not patch-addressable at all.** `mount()` indexes only top-level entry ids and recurses ONLY into `group: true` entries with array configs (`dsh/vendor/include/src/patch.ts:111-121`, recursion at `:119`); `preset-standard` has no `group: true` and its `config` is an object → the entire `config.plugins` roster subtree (including the `compaction` group row and `compaction-basic` / `tool-result-pruner`) is invisible to the patch index. A `- id: compaction-basic` patch would warn `patch: entry %C not found` (`patch.ts:155`). Update-by-id is whole-key replacement `target[key] = value` with NO deep merge (`patch.ts:167-170`); `insert` into a non-group target is rejected (`patch.ts:142`).
+
+6. **Exact probe commands** (`.tmp/dsh-e2e-spike-s2/probe.mjs`; isolated homes `homes/<name>`, env `DSH_HOME`/`DSH_AGENTS_HOME`/`DSH_TELEMETRY_DISABLED=1`/`pnpm_config_store_dir=./.cache/pnpm/v11`, provider-credential env stripped; launcher flags BEFORE app args):
+   ```
+   .tmp/dsh-versions/<v>/node_modules/.bin/dsh --profile web --dump-config \
+     [--patch .tmp/dsh-e2e-spike-s2/patch-js-merge.yml]
+   .tmp/dsh-versions/<v>/node_modules/.bin/dsh web \
+     --patch .tmp/dsh-e2e-spike-s2/<patch>.yml --port <n> --no-open
+   ```
+   The merge expression itself (`patch-js-merge.yml`) reads `ctx.fiber.entry.options.config`, maps the roster replacing only `compaction-basic` (`headroomTokens: 8192, maxTokens: 16384`) and `tool-result-pruner` (`thresholdChars: 8192, headChars: 4096, tailChars: 1024`), recursing `Array.isArray(row.config)` group rows, returning `{ ...live, plugins: live.plugins.map(override) }` — the charitable version of the idea; it fails at fact 3/4 regardless of its internal correctness. Results: `probe-results.json`, `boot-rc4-jsmerge.log`, `boot-rc4-jsprobe-hmr.log`, `boot-rc5-jsmerge.log`.
+
+7. **The shipped live-roster mechanism is a different seam, unaffected.** `packages/dsh-compaction-fix/src/index.ts` reads the LIVE loader entries at runtime and restates only the compaction overrides (`buildCompactionPatchList` + `reconcileProfilePatches`); it never depends on patch-file `!!js` evaluation. S2's negative result removes a hypothetical simpler alternative (a `!!js` patch), not the shipped mechanism.
+
+### Constraints
+
+1. **A `!!js` merge patch is impossible**: (a) no evaluation point exists at patch-compose time (fact 1); (b) the only binding is the cordis Context, with no old-config/patch-list access (fact 2); (c) the target row is a group carrier whose config is never interpolated, so the expression is never even evaluated — and its inert `{__jsExpr}` node fails schema validation and kills the preset on both matrix versions (facts 3-4). There is no "recommended `!!js` patch shape"; the question resolves to NO.
+2. **Static whole-config restatement of `preset-standard` is the only patch-file option** (update-by-id replaces the whole config; nested rows cannot be addressed — fact 5). Implication unchanged from `spike-s1`: the restatement must be valid on every host version → intersection roster (rc.4 minus `tool-document`) is safe on both matrix versions but DROPS the `tool-document` tool on 0.3.x hosts (the user's real hosts), vs per-version handling (two patch files / version-conditional bundle) which costs maintenance.
+3. **A `!!js` merge could in principle only live in a plugin**, not a patch file: an evaluated expression can read its own entry's raw composed config (fact 2), and roster rows' own expressions ARE evaluated at agent mount (that is why `disabled: !!js` and `customSkillDirs: !!js` work inside the stock roster) — but rewriting the roster definition from a row expression would mean reaching the preset registry from a child fiber, which is not a supported seam and not a patch-file mechanism. The runtime reconcile plugin (fact 7) is the supported version of "read live roster, override surgically".
+4. **E2e observability**: the jsmerge failure mode IS visible on stderr (audit warning, fact 4) — unlike S1's silent whole-preset break — so a boot smoke can assert `did not activate` absence; but READY + exit 0 alone still proves nothing (all three probe boots were ready with a dead preset).
+
+### Open follow-ups
+
+1. Whether `ctx.loader` (or `ctx.fiber.entry`'s parent chain) could reach OTHER entries' raw configs from an evaluated expression was not probed (the hmr probe only established self-entry reachability). Even if reachable, the values are raw/un-interpolated and cross-entry config rewriting is outside any supported seam — noted for completeness, not actionable for a patch file.
+2. The downstream session-failure surface after a jsmerge-style dead preset was not probed directly (host RPC channel broken on both matrix versions, S1 follow-up 1); the audit warning + dump evidence is sufficient for the patch-file question.
+3. The intersection-vs-per-version decision (constraint 2) remains the parent's call and is unchanged by this spike; this section only closes the `!!js`-merge alternative.

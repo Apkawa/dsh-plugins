@@ -26,9 +26,9 @@ Spec — [spec.md](./spec.md); research — [research.md](./research.md).
 **Коммит:** `docs: spec and plan for compaction-fix rework via boot patch`
 
 ## Stage 1 — Spikes (закрытие open questions 2–3)
-- [ ] Spike S1 (0.2.1-rc.5 roster): существует ли строка `preset-standard` с тем же id на 0.2.1-rc.5 и каков failure mode, когда restated-roster ссылается на пакеты, отсутствующие в этой версии (слом whole-preset vs row-only)? → решение стратегии roster'а для матрицы (статический 0.3-restatement / roster-пересечение / per-version); findings дописываются в research.md
-- [ ] Spike S2 (`!!js`): могут ли выражения в патч-конфиге читать/мерджить существующий конфиг целевой entry? Если да — динамический частичный оверрайд вместо статического restatement (снимает дрейф); findings дописываются в research.md; при смене подхода — правка spec + Changes-запись
-- [ ] Acceptance run: оба spike отчитаны с evidence (команды + вывод); open questions 2–3 spec закрыты
+- [x] Spike S1 (0.2.1-rc.5 roster): существует ли строка `preset-standard` с тем же id на 0.2.1-rc.5 и каков failure mode, когда restated-roster ссылается на пакеты, отсутствующие в этой версии (слом whole-preset vs row-only)? → решение стратегии roster'а для матрицы (статический 0.3-restatement / roster-пересечение / per-version); findings дописываются в research.md
+- [x] Spike S2 (`!!js`): могут ли выражения в патч-конфиге читать/мерджить существующий конфиг целевой entry? Если да — динамический частичный оверрайд вместо статического restatement (снимает дрейф); findings дописываются в research.md; при смене подхода — правка spec + Changes-запись
+- [x] Acceptance run: оба spike отчитаны с evidence (команды + вывод); open questions 2–3 spec закрыты
 
 **Критерий:** стратегия roster'а и стиль restatement (статический vs `!!js`-мердж) определены с evidence.
 **Коммит:** N/A (только research; сворачивается в коммит Stage 2 или отдельный `docs` при правке spec)

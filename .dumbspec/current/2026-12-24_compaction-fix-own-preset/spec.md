@@ -6,6 +6,8 @@
 
 - 2026-12-24T20:12:00+03:00 -- v1, initial spec (draft + research: 5 секций в `research.md`; чистый механизм — boot-патч через `dsh.bundle.patch`, применяемый до монтирования сущностей; две формы фикса — A (собственный пресет + flip дефолта, путь qol) и B (boot-оверрайд строки `preset-standard`, обнаружен research'ом как более простой); наблюдаемость смонтированного сервиса через `ctx.reflect.store`-скан; совместимость механизма с 0.2.1-rc.5 подтверждена)
 - 2026-12-24T20:28:00+03:00 -- v1.1, решение пользователя на review: **вариант B** (boot-оверрайд строки `preset-standard`). Open question 1 закрыта; секция «Рекомендация» заменена на «Решение». Вариант A остаётся задокументированной рассмотренной альтернативой.
+- 2026-12-24T22:04:00+03:00 -- v1.2, итоги spikes S1+S2 (research.md `## spike-s1-0-2-1-roster-failure-mode`, `## spike-s2-js-merge-capability`): row-only заметка варианта B **опровергнута** — roster-строка с отсутствующим пакетом молча ломает ВЕСЬ пресет на 0.2.1-rc.5 (record.broken + проглоченная ошибка + буферизованный warn; сессии падают с `agent-preset/invalid`, boot остаётся READY); `!!js`-альтернатива закрыта — мердж невозможен (inert на compose-этапе, EntryGroup-интерполяция для `preset-standard` скипается, сырой узел валит схему AgentPreset → entry inactive); статический whole-config restatement — единственный patch-вариант; nested roster-строки не patch-addressable. Row id `preset-standard` стабилен между версиями. **Стратегия roster'а (пересечение vs per-version) — на решение пользователя** (open question 6).
+- 2026-12-24T23:11:00+03:00 -- v1.3, решение пользователя на review: **стратегия roster'а (b) — пересечение** (rc.4-roster минус строка `tool-document`, 27 строк; единственный патч). Open question 6 закрыта. Принятая цена: потеря тулзы tool-document на 0.3.x-хостах. Вариант (d) (полный roster + `disabled: !!js`, нативный прецедент tool-plugin-manager) — отложен как возможный follow-up spike для возврата tool-document.
 
 ## Проблема
 
@@ -133,17 +135,56 @@ compaction-импла в store.
 ## Roster и версии матрицы (общая проблема A и B)
 
 Статический restatement/roster пишется против standard.patch.yml версии
-0.3.0-rc.4 (= 0.3.0-rc.5, diff — только bump'ы версий). На матричном
-0.2.1-rc.5 roster-строки могут ссылаться на пакеты, отсутствующие в этой
-версии, — failure mode эмпирически не установлен (слом всего пресета vs
-row-only). Нужен spike; при сломе всего пресета — roster-пересечение или
-per-version-обработка. Вариант B в этом смысле безопаснее: даже при row-only
-сламе компактная группа (присутствует в обеих версиях) получит фикс-конфиг.
+0.3.0-rc.4 (= 0.3.0-rc.5, diff — только bump'ы версий; roster-строки — bare
+specifier'ы, resolution от node_modules рантайма, bump'ы на них не влияют).
+Spikes S1+S2 (research.md `## spike-s1-0-2-1-roster-failure-mode`,
+`## spike-s2-js-merge-capability`) закрыли open questions 2–3:
 
-Открытая альтернатива: `!!js`-выражения в патч-конфиге — могут ли они читать/
-мерджить существующий конфиг целевой entry? Если да — динамический частичный
-оверрайд снимает статический restatement и дрейф целиком (spike, низкий
-приоритет; статический restatement — приемлемый fallback).
+- **Row id стабилен**: `preset-standard` существует на 0.2.1-rc.5 с тем же
+  id/name (`@deepseek-ai/dsh-agent-preset`, `config.id: standard`); id-таргет
+  патча доезжает (`--dump-config`).
+- **Failure mode — ВЕСЬ пресет, не row-only** (S1): строка с отсутствующим
+  пакетом проходит preflight (тот отвергает только compatibility-конфликты) →
+  import падает → auditRows помечает «never started» → mountPreset бросает →
+  registry помечает record.broken + dispose, ошибку глотает; warn буферизуется
+  и отбрасывается на успешном boot → boot остаётся READY, но сессии падают с
+  `agent-preset/invalid`. Заметка v1.1 «row-only слом → компактная группа
+  переживёт» **опровергнута** (S1, probe: все 4 варианта загрузились чисто с
+  0 warn — ровно то, что предсказывает цепочка «весь пресет + проглоченная
+  ошибка»).
+- **`!!js`-мердж невозможен** (S2): выражение inert на patch-compose-этапе
+  (парсится в `{__jsExpr}`, `applyPatches` его не вычисляет); единственная
+  точка вычисления — fiber config-resolution с bindings = cordis Context;
+  `preset-standard` — EntryGroup carrier → интерполяция СКИПАЕТСЯ → выражение
+  никогда не вычисляется; сырой узел валит схему AgentPreset → entry inactive
+  → все сессии падают (observable: stderr-audit «1 entry did not activate»,
+  но boot снова READY). Nested roster-строки (`- id: compaction-basic`) не
+  patch-addressable вообще (`mount()` индексирует только top-level ids).
+  **Статический whole-config restatement — единственный patch-вариант.**
+
+**Стратегия roster'а — решено в v1.3: (b) пересечение** (решение пользователя
+на review; open question 6 закрыта). Принятая цена — потеря tool-document на
+0.3.x-хостах:
+
+- **(b) Пересечение (ВЫБРАНО)**: rc.4-roster минус строка `tool-document` — единственный
+  пакет rc.4-roster'а, отсутствующий на 0.2.1-rc.5 (27/28 присутствуют в обеих
+  версиях; `tool-cordis` присутствует в обеих). Безопасно на обеих версиях
+  матрицы и на 0.3.0-rc.5. Цена: **потеря тулзы tool-document на 0.3.x-хостах**
+  (Linux 0.3.0-rc.4 пользователя + desktop 0.3.0-rc.5 — там она есть, rc.5 =
+  rc.4 + bump'ы).
+- **(c) Per-version (не выбран)**: сохраняет tool-document на 0.3.x; цена — чистый
+  механизм не доказан: два bundle-патча применяются безусловно (второй
+  сломает 0.2.1-rc.5). Возможные варианты — второй пакет с peer-gate на
+  `@deepseek-ai/dsh-tool-document` (compat-гейт отвергает установку на 0.2.x,
+  но дублирует фикс-константы в двух патчах) или version-conditional bundle
+  (нужен доп. spike S3). Высокая стоимость/риск ради одной тулзы.
+
+Gotcha для любого статического патча (S1): нативный `compaction-basic` в
+standard.patch.yml rc.4 НЕ несёт config-блок — verbatim-копия отдаст pristine
+65536; restatement обязан явно добавить `headroomTokens: 8192` /
+`maxTokens: 16384` (размеры pruner'а 8192/4096/1024 уже нативные — всё равно
+перечислить явно). И: сбой тихий на boot → e2e обязан утверждать, что пресет
+СМОНТИРОВАН (mounted-config observable), а не «boot чистый».
 
 ## Изменения в коде плагина
 
@@ -208,14 +249,20 @@ per-version-обработка. Вариант B в этом смысле без
 ## Open questions / spikes
 
 1. ~~**Решение: вариант A vs B**~~ — закрыто в v1.1: выбран вариант B.
-2. Spike: presence/id строки `preset-standard` на 0.2.1-rc.5 и failure mode
-   roster-строк с отсутствующими пакетами (whole-preset vs row-only) →
-   стратегия roster'а для матрицы.
-3. Spike (низкий приоритет): `!!js` в патч-конфиге — чтение/мердж конфига
-   целевой entry (снятие статического restatement).
+2. ~~Spike: presence/id строки `preset-standard` на 0.2.1-rc.5 и failure mode
+   roster-строк~~ — закрыто S1: id стабилен; failure mode = whole-preset
+   (research.md `## spike-s1-0-2-1-roster-failure-mode`). Осталась производная
+   — open question 6 (стратегия roster'а).
+3. ~~Spike: `!!js` в патч-конфиге~~ — закрыто S2: мердж невозможен,
+   статический restatement — единственный patch-вариант (research.md
+   `## spike-s2-js-merge-capability`).
 4. Host-проверка (только для варианта A): наличие Settings-override-строки для
    `agent-preset-registry` в profile/home-патче (перекрывает bundle-flip —
    preset-shape, факт 14). В profile-патче пользователя отсутствует; home-
    патч не проверен.
 5. Эмпирическое подтверждение store-scan на provisioned-рантаймах матрицы —
    покрывается red-шагом TDD e2e.
+6. ~~**Решение: стратегия roster'а статического restatement**~~ — закрыто в
+   v1.3: **(b) пересечение** (решение пользователя). Вариант (d) (полный
+   roster + `disabled: !!js`, нативный прецедент tool-plugin-manager) —
+   отложен как возможный follow-up spike для возврата tool-document.
