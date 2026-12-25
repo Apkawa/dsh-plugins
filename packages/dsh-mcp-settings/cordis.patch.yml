@@ -1,0 +1,6 @@
+# The mcp-settings bundle patch: mounts the plugin row into any profile that
+# installs this package. The host and client halves are scaffolding placeholders
+# for now; the feature stages fill them in.
+- insert:
+    - id: mcp-settings
+      name: '@apkawa/dsh-mcp-settings'

@@ -21,11 +21,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `docs(spec): add dsh-mcp-settings task spec, research, and plan`
 
 ## Stage 1 — Package scaffolding
-- [ ] Create `packages/dsh-mcp-settings/` skeleton mirroring dsh-model-settings: `package.json` (name `@apkawa/dsh-mcp-settings`, `dsh.bundle.patch` + `dsh.client` inject list incl. ui-sidebar-right/ui-workspace, concrete peer ranges `>=0.2.0-rc.2 <0.4.0-0`), `cordis.patch.yml` (insert row `id: mcp-settings`), `tsconfig.json`, `tsconfig.client.json`, `tsdown.config.ts` (PLATFORM_MODULES + dsh-css-inline), `vitest.config.ts`, `vitest.e2e.config.ts`, `playwright.config.ts`
-- [ ] Register the workspace package (`pnpm install` with in-project store env; lockfile workspace diff only) and make `pnpm typecheck` pass
+- [x] Create `packages/dsh-mcp-settings/` skeleton mirroring dsh-model-settings: `package.json` (name `@apkawa/dsh-mcp-settings`, `dsh.bundle.patch` + `dsh.client` inject list incl. ui-sidebar-right/ui-workspace, concrete peer ranges `>=0.2.0-rc.2 <0.4.0-0`), `cordis.patch.yml` (insert row `id: mcp-settings`), `tsconfig.json`, `tsconfig.client.json`, `tsdown.config.ts` (PLATFORM_MODULES + dsh-css-inline), `vitest.config.ts`, `vitest.e2e.config.ts`, `playwright.config.ts`
+- [x] Register the workspace package (`pnpm install` with in-project store env; lockfile workspace diff only) and make `pnpm typecheck` pass
 
 **Criterion:** `pnpm typecheck` clean in the package; package resolvable in the workspace.
-**Commit:**
+**Commit:** `feat(mcp-settings): scaffold package skeleton and workspace registration`
 
 ## Stage 2 — Host half: servers store + RPC
 - [ ] Red: unit tests for the atomic-write helper — tmp + rename with Windows transient-error retries (EACCES/EBUSY/EPERM, bounded retries, backoff), mode 0o600, temp cleanup on failure
