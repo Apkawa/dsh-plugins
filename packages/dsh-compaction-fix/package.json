@@ -13,12 +13,16 @@
   },
   "dsh": {
     "bundle": {
-      "patch": "./cordis.patch.yml"
+      "patch": [
+        "./cordis.patch.yml",
+        "./patches/preset-standard.patch.yml"
+      ]
     }
   },
   "files": [
     "lib",
-    "cordis.patch.yml"
+    "cordis.patch.yml",
+    "patches"
   ],
   "license": "MIT",
   "engines": {

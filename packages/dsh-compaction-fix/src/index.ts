@@ -1,184 +1,113 @@
 /**
- * The compaction-fix plugin, host face. Fixes dsh's automatic compaction
- * threshold by restating the active profile's `preset-standard` row with the
- * nested compaction config overrides (full restatement in place, applied
- * through the dsh-app-boot reconcile seam — the same no-save path the web
- * config editor uses).
+ * The compaction-fix plugin, host face. The compaction overrides ship as a
+ * boot patch (`patches/preset-standard.patch.yml`, declared via
+ * `dsh.bundle.patch`) that restates the standard preset's roster with the
+ * compaction config overrides before any entity mounts, so the preset comes
+ * up with the fixed config from the start. The runtime half is a read-only
+ * observable: it scans the cordis store for the mounted `compaction` engine
+ * and reports its effective config on stderr once — the line the e2e boot
+ * lane asserts.
  */
 
-import { isDeepStrictEqual } from 'node:util'
 import { Context } from '@deepseek-ai/cordis'
-// The reconcile seam relies on dsh-app-boot's bootstrapIncludes WeakMap, so
-// this plugin and the host must share one dsh-app-boot module instance; dsh
-// profiles guarantee that by resolving plugin peers through the profile's
-// node_modules farm (a single dsh installation).
-import { reconcileProfilePatches } from '@deepseek-ai/dsh-app-boot'
 import z from '@deepseek-ai/schemastery'
 
 export const name = 'compaction-fix'
 
-/** The fix reads the live patch list through the loader service without declaring an inject (sanity.test.ts pins `inject` to `[]`). */
+/** The observable reads `ctx.reflect` (mixed onto every context), so no inject is declared (sanity.test.ts pins `inject` to `[]`). */
 export const inject: string[] = []
 
 export interface Config {}
 
 export const Config: z<Config> = z.object({})
 
-// Fix constants are intentionally hard-coded: the Config schema stays empty in
-// this stage, and a future revision would parameterize them as Config tunables.
-const PRESET_ROW_ID = 'preset-standard'
-const PRESET_PLUGIN_NAME = '@deepseek-ai/dsh-agent-preset'
-const COMPACT_GROUP_ID = 'compaction'
-const COMPACT_BASIC_ID = 'compaction-basic'
-const PRUNER_ID = 'tool-result-pruner'
-const COMPACT_BASIC_CONFIG = { headroomTokens: 8192, maxTokens: 16384 }
-const PRUNER_CONFIG = { thresholdChars: 8192, headChars: 4096, tailChars: 1024 }
+/** The user's cataloged context window the reference threshold is computed against. */
+const REFERENCE_CONTEXT_WINDOW = 100000
 
-/** Top-level profile patch row; `config` stays opaque and other row keys (group, isolate, ...) pass through untouched at runtime. */
-export interface PatchRow {
-  id: string
-  name: string
-  config?: unknown
+/** Store-scan cadence: the preset subtree mounts eagerly at boot, but its child rows stay PENDING until the services they inject resolve. */
+const SCAN_INTERVAL_MS = 250
+
+/** Store-scan deadline: past it the scan reports the missing service instead of waiting forever. */
+const SCAN_TIMEOUT_MS = 30000
+
+/** Written when the deadline passes with no `compaction` impl in the store (a patch that failed to land, or a host that never mounted the preset). */
+const NOT_FOUND_LINE = 'compaction-fix: mounted compaction service NOT FOUND in store'
+
+/** The mounted compaction engine's effective config as far as the observable reads it (`ResolvedConfig` subset). */
+export interface MountedCompactionConfig {
+  thresholdRatio: number
+  headroomTokens: number
+  maxTokens: number
 }
 
 /**
- * Structural view of the loader entry surface this plugin reads. The full
- * types live in cordis-plugin-loader, which is not a direct dependency.
+ * The pressure threshold the mounted config yields for the reference window:
+ * floor(min(W × thresholdRatio, W − headroomTokens)) — the binding term of
+ * the compaction-basic budget math at W = 100000 (reserved completion tokens
+ * are not part of the reference figure).
+ *
+ * @param thresholdRatio - the mounted request-pressure fraction (default 0.8).
+ * @param headroomTokens - the mounted verbatim headroom budget.
+ * @returns the reference threshold in tokens.
  */
-interface LiveEntry {
-  options: PatchRow
-  parent: {
-    tree: {
-      ctx: {
-        fiber?: {
-          entry?: { id?: string }
-        }
-      }
+export function referenceThresholdTokens(thresholdRatio: number, headroomTokens: number): number {
+  return Math.floor(Math.min(
+    REFERENCE_CONTEXT_WINDOW * thresholdRatio,
+    REFERENCE_CONTEXT_WINDOW - headroomTokens,
+  ))
+}
+
+/**
+ * The boot-output observable line. Echoes the MOUNTED values rather than fix
+ * constants: a patch that failed to land reads back as a different line and
+ * fails the e2e assertion — that deviation is the evidence.
+ *
+ * @param config - the mounted engine's effective config.
+ * @returns the stderr line.
+ */
+export function mountedCompactionConfigLine(config: MountedCompactionConfig): string {
+  const threshold = referenceThresholdTokens(config.thresholdRatio, config.headroomTokens)
+  return `compaction-fix: mounted compaction config: headroom=${config.headroomTokens} max=${config.maxTokens} threshold=${threshold}`
+}
+
+/** Starts the store-scan observable; the returned disposer clears the scan when the plugin row is disposed first. */
+export function apply(ctx: Context): () => void {
+  const deadline = Date.now() + SCAN_TIMEOUT_MS
+  const scan = setInterval(() => {
+    const config = findMountedCompactionConfig(ctx)
+    if (config !== undefined) {
+      clearInterval(scan)
+      process.stderr.write(`${mountedCompactionConfigLine(config)}\n`)
+      return
     }
-  }
-}
-
-interface LiveLoader {
-  entries(): Iterable<LiveEntry>
-}
-
-/**
- * Builds the complete top-level patch list with the compaction overrides
- * restated in place. Profile patches are key-level wholesale replacements and
- * id-targeted patches cannot see rows nested inside the preset config, so the
- * `preset-standard` row is restated with its FULL config; every other row is
- * carried through untouched and in order. Returns the input unchanged when the
- * preset row is missing or its name is not the agent-preset plugin.
- */
-export function buildCompactionPatchList(rows: PatchRow[]): PatchRow[] {
-  const preset = rows.find((row) => row.id === PRESET_ROW_ID)
-  if (!preset || preset.name !== PRESET_PLUGIN_NAME) return rows
-  const config = structuredClone(preset.config)
-  if (typeof config !== 'object' || config === null) return rows
-  restateCompactionConfigs(config as Record<string, unknown>)
-  return rows.map((row) => (row === preset ? { id: row.id, name: row.name, config } : row))
-}
-
-/** Rewrites the nested compaction rows of a cloned preset config in place; nested configs are full replacements, not merges. */
-function restateCompactionConfigs(config: Record<string, unknown>): void {
-  const group = findConfigRow(config.plugins, COMPACT_GROUP_ID)
-  if (!group) return
-  const basic = findConfigRow(group.config, COMPACT_BASIC_ID)
-  if (basic) basic.config = { ...COMPACT_BASIC_CONFIG }
-  const pruner = findConfigRow(group.config, PRUNER_ID)
-  if (pruner) pruner.config = { ...PRUNER_CONFIG }
-}
-
-/** Finds the row with `id` in an opaque config list (patch configs are untyped data). */
-function findConfigRow(list: unknown, id: string): Record<string, unknown> | undefined {
-  if (!Array.isArray(list)) return undefined
-  return list.find((item): item is Record<string, unknown> =>
-    typeof item === 'object' && item !== null && (item as { id?: unknown }).id === id,
-  )
-}
-
-export function apply(ctx: Context, config: Config): void {
-  // The reconcile re-enters the loader's tree-update machinery, so it must not
-  // run synchronously inside the in-flight initial mount. Deferring to a
-  // macrotask is safe because top-level rows are inserted into the tree store
-  // synchronously (before any await) during the initial update, and the root
-  // Include is registered before child plugins apply — so by the next
-  // macrotask every row is present and the WeakMap seam is populated.
-  setTimeout(() => {
-    const log = ctx.logger('compaction-fix')
-    reconcileCompactionFix(ctx).catch((error: unknown) => {
-      // Direct stderr write so reconcile failures (activation diagnostics,
-      // e.g. a TargetPressureConfigError from a bad restatement) reach the boot
-      // output the e2e lane asserts; cordis logger output does not reach the
-      // process streams in `dsh web` (verified empirically on 0.2.1-rc.5).
-      process.stderr.write(`compaction-fix: reconcile failed: ${error instanceof Error ? error.message : String(error)}\n`)
-      log.error(error)
-    })
-  }, 0)
+    if (Date.now() < deadline) return
+    clearInterval(scan)
+    process.stderr.write(`${NOT_FOUND_LINE}\n`)
+  }, SCAN_INTERVAL_MS)
+  return () => clearInterval(scan)
 }
 
 /**
- * Reads the current complete top-level patch list from the live boot context
- * and hands the restated list to the reconcile seam. Never persists: calling
- * loader.update()/Include.write() directly would write the tree to cordis.yml;
- * reconcileProfilePatches is the no-save path.
+ * First `compaction` impl in the global cordis store carrying a readable
+ * config. The store is realm-global: the compaction group's isolate-private
+ * provision symbol is visible from here too.
  */
-async function reconcileCompactionFix(ctx: Context): Promise<void> {
-  const log = ctx.logger('compaction-fix')
-  const loader: LiveLoader | undefined = ctx.get('loader')
-  if (!loader) {
-    log.warn('loader service unavailable; skipping compaction threshold fix')
-    return
+function findMountedCompactionConfig(ctx: Context): MountedCompactionConfig | undefined {
+  const store = ctx.reflect.store
+  for (const symbol of Object.getOwnPropertySymbols(store)) {
+    const impl = store[symbol]
+    if (impl?.name !== 'compaction') continue
+    const config: unknown = impl.value?.config
+    if (isMountedCompactionConfig(config)) return config
   }
-  const rows: PatchRow[] = [...loader.entries()]
-    .filter((entry) => entry.parent.tree.ctx.fiber?.entry?.id === 'include')
-    .map((entry) => entry.options)
-  const preset = rows.find((row) => row.id === PRESET_ROW_ID)
-  if (!preset) {
-    log.warn('no preset-standard row in the active profile; skipping compaction threshold fix')
-    return
-  }
-  if (preset.name !== PRESET_PLUGIN_NAME) {
-    log.warn(`preset-standard runs "${preset.name}" instead of ${PRESET_PLUGIN_NAME}; skipping compaction threshold fix`)
-    return
-  }
-  const patches = buildCompactionPatchList(rows)
-  if (!isDeepStrictEqual(patches, rows)) {
-    const warnings = await reconcileProfilePatches(rootContext(ctx), [{ insert: patches }], 'dsh')
-    warnings.forEach((warning) => log.warn(warning))
-  }
-  // Boot-output observable: the LIVE nested compaction state read back from the
-  // loader after reconcile (or after the no-op early return, when the restated
-  // list already equals the rows). Written straight to stderr because cordis
-  // logger output does not reach the process streams in `dsh web`; the e2e boot
-  // lane asserts the line to prove the overrides landed.
-  process.stderr.write(`compaction-fix: ${describeLiveCompactionState(ctx)}\n`)
+  return undefined
 }
 
-/**
- * The application's root context across cordis versions: cordis ≤4.0 exposes it
- * as the plain `root` property (no `Context.root` static), cordis ≥4.2 keys it
- * behind the `Context.root` symbol and rejects a string `root` read without an
- * inject (`cannot get property "root" without inject` — the 0.3.x failure this
- * helper absorbs). The seam's bootstrapIncludes WeakMap is keyed by the exact
- * root context the host registered, so this must resolve to that object.
- */
-function rootContext(ctx: Context): Context {
-  const rootKey: symbol | undefined = Reflect.get(Context, 'root')
-  return rootKey === undefined ? ctx.root : Reflect.get(ctx, rootKey) as Context
-}
-
-/** Re-reads the live preset-standard row and renders its nested compaction state for the boot-output observable. */
-function describeLiveCompactionState(ctx: Context): string {
-  const loader: LiveLoader | undefined = ctx.get('loader')
-  const preset = loader === undefined ? undefined : [...loader.entries()]
-    .filter((entry) => entry.parent.tree.ctx.fiber?.entry?.id === 'include')
-    .map((entry) => entry.options)
-    .find((row) => row.id === PRESET_ROW_ID)
-  const config = preset?.config
-  const plugins = typeof config === 'object' && config !== null ? (config as { plugins?: unknown }).plugins : undefined
-  const group = findConfigRow(plugins, COMPACT_GROUP_ID)
-  const basic = findConfigRow(group?.config, COMPACT_BASIC_ID)
-  const pruner = findConfigRow(group?.config, PRUNER_ID)
-  return `compaction overrides live: compaction-basic ${JSON.stringify(basic?.config ?? null)} tool-result-pruner ${JSON.stringify(pruner?.config ?? null)}`
+/** Type guard for the `ResolvedConfig` fields the observable reads. */
+function isMountedCompactionConfig(value: unknown): value is MountedCompactionConfig {
+  if (typeof value !== 'object' || value === null) return false
+  const config = value as Partial<MountedCompactionConfig>
+  return typeof config.thresholdRatio === 'number'
+    && typeof config.headroomTokens === 'number'
+    && typeof config.maxTokens === 'number'
 }

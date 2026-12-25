@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 /**
  * Fixture-based verification of the compaction threshold arithmetic for the
  * values this plugin injects (headroomTokens 8192 / maxTokens 16384, see
- * `src/index.ts` COMPACT_BASIC_CONFIG) on the user's 100K context window, and
+ * `patches/preset-standard.patch.yml`) on the user's 100K context window, and
  * documentation of how the pristine upstream defaults break that window.
  *
  * The threshold formula is transcribed VERBATIM from
