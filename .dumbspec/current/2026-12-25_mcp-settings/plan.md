@@ -28,14 +28,14 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `feat(mcp-settings): scaffold package skeleton and workspace registration`
 
 ## Stage 2 — Host half: servers store + RPC
-- [ ] Red: unit tests for the atomic-write helper — tmp + rename with Windows transient-error retries (EACCES/EBUSY/EPERM, bounded retries, backoff), mode 0o600, temp cleanup on failure
-- [ ] Red: unit tests for the servers store over a temp profile patch — version-dependent row name (`@deepseek-ai/dsh-mcp-manager/server` when mcpManager/configEditor row-ops available, else `@deepseek-ai/dsh-mcp-client`), add (stdio + streamable-http configs), remove, toggle `disabled` ↔ `enabled`, serverName validation (`/^[A-Za-z0-9_-]{1,32}$/`, uniqueness), whole-config replacement on edit
-- [ ] Green: implement the store — configEditor path on 0.3.x (`insert/editRow/remove/configuration().inserted`, feature-detected; written rows must become active), file-level atomic-write fallback on 0.2.1 (path via `configEditor.documentPath`); `enabled: false` → row `disabled: true`
-- [ ] Host RPC: prefix route `/mcp-settings` on webServer via nested `ctx.inject(['webServer'], …)` — endpoints list/add/update/remove/toggle, carrier format `{ok:true,value}|{ok:false,error:{code,message,details}}`
-- [ ] e2e server lane: matrix boot (`describe.each(E2E_DSH_VERSIONS)`) + RPC round-trip add/list/toggle/remove in an isolated DSH_HOME (0.2.1 → file-write path, 0.3.x → configEditor path; assert row in composition and `disabled` flip)
+- [x] Red: unit tests for the atomic-write helper — tmp + rename with Windows transient-error retries (EACCES/EBUSY/EPERM, bounded retries, backoff), mode 0o600, temp cleanup on failure
+- [x] Red: unit tests for the servers store over a temp profile patch — version-dependent row name (`@deepseek-ai/dsh-mcp-manager/server` when mcpManager/configEditor row-ops available, else `@deepseek-ai/dsh-mcp-client`), add (stdio + streamable-http configs), remove, toggle `disabled` ↔ `enabled`, serverName validation (`/^[A-Za-z0-9_-]{1,32}$/`, uniqueness), whole-config replacement on edit
+- [x] Green: implement the store — configEditor path on 0.3.x (`insert/editRow/remove/configuration().inserted`, feature-detected; written rows must become active), file-level atomic-write fallback on 0.2.1 (path via `configEditor.documentPath`); `enabled: false` → row `disabled: true`
+- [x] Host RPC: prefix route `/mcp-settings` on webServer via nested `ctx.inject(['webServer'], …)` — endpoints list/add/update/remove/toggle, carrier format `{ok:true,value}|{ok:false,error:{code,message,details}}`
+- [x] e2e server lane: matrix boot (`describe.each(E2E_DSH_VERSIONS)`) + RPC round-trip add/list/toggle/remove in an isolated DSH_HOME (0.2.1 → file-write path, 0.3.x → configEditor path; assert row in composition and `disabled` flip)
 
 **Criterion:** unit tests green; e2e matrix lane passes on both versions (add → list shows server → toggle flips `disabled` in the patch file → remove).
-**Commit:**
+**Commit:** `feat(mcp-settings): servers store, atomic write, /mcp-settings RPC with e2e matrix lane`
 
 ## Stage 3 — Client half: settings page + sidebar tab
 - [ ] Settings page `MCP Servers` (`settings.section` slot, order after model-settings): server list + add/edit form — transport select switches fields (stdio: command + args textarea one-per-line; streamable-http: url), enabled checkbox, remove; styled per repo canon (CSS Modules, `--dsw-alias-*` tokens, native controls)

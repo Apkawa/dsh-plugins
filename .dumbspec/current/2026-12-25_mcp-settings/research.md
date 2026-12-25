@@ -141,3 +141,10 @@ Report from research subagent (read-only).
 5. Home patch outranks profile; full-config replacement; editor saves immediate; hand edits need HMR (web) or restart.
 6. Windows: reuse rename+retry strategy (EACCES/EBUSY/EPERM, bounded retries, backoff); mode 0o600 for patch files; bare single rename is what fails under transient interference.
 7. Connectors bundle: optional, disabled by default on 0.3.x, absent on 0.2.1; feature-detect via remote namespaces / `{available:false}`.
+
+## Item 4 — implementation-era facts (Stage 2, host RPC)
+
+- Host `ConfigEditor.editRow(entry, change)` replaces ONLY the row `config:` — there is NO API for the row-level `disabled` flag (verified 0.3.0-rc.4 source: `replaceConfig` touches only config). dsh's own Connectors UI toggles via `pluginManager.setPluginEnabled` (writes `disabled` to the profile patch).
+- Consequence for our store adapter: `{disabled}` changes route through a second file-path store instance over the same `documentPath` (atomic tmp+rename write, e2e `writeSettings()` precedent), reconciled live by the host config watcher; `{config}` edits go through host `editRow` (locked, immediate reconcile); `insert` passes through; `remove` looks up the live entry by id.
+- e2e implication: on 0.3.x the toggle is a file write reconciled by the watcher — allow a short settle before asserting the `disabled` flip; add/edit/remove are immediate editor writes.
+- Carrier safety verified on both matrix versions: installed `dsh-client-connection` `rpcErrorSchema` code is a plain string (closed-union wall was 0.2.0-rc.2 era); plugin-local union `{INVALID_SERVER_NAME, DUPLICATE_SERVER_NAME, NOT_FOUND, INTERNAL}` validates; `details` always present.

@@ -1,0 +1,267 @@
+/**
+ * MCP server settings store with two interchangeable paths: the configEditor
+ * `rowOps` path (when the host provides it) and a fallback that reads and
+ * rewrites the plugin patch file through an injectable atomic write seam.
+ * The fallback ships a small targeted YAML dialect parser/serializer for the
+ * row list (plain rows and the `insert:` items the host nests on 0.3.x) — no
+ * YAML library (frozen deps; yaml/js-yaml are transitive-only). Server names
+ * are validated and unique; a patch that would become empty is written as `[]`
+ * because boot fails on empty/comment-only patch files.
+ */
+import { readFile } from 'node:fs/promises';
+import { writeFileAtomic } from "./atomic-write.js";
+export class ServersStoreError extends Error {
+    code;
+    constructor(message, code) {
+        super(message);
+        this.name = 'ServersStoreError';
+        this.code = code;
+    }
+}
+const MANAGER_MODULE = '@deepseek-ai/dsh-mcp-manager/server';
+const CLIENT_MODULE = '@deepseek-ai/dsh-mcp-client';
+const SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
+export function createServersStore(options) {
+    async function currentRows() {
+        if (options.rowOps)
+            return options.rowOps.configuration();
+        return readPatchRows();
+    }
+    async function requireUnique(serverName) {
+        if (serverRows(await currentRows()).some(server => server.serverName === serverName)) {
+            throw new ServersStoreError(`duplicate server name: ${serverName}`, 'DUPLICATE_SERVER_NAME');
+        }
+    }
+    async function readPatchRows() {
+        try {
+            return parsePatch(await readFile(options.patchPath, 'utf8'));
+        }
+        catch (error) {
+            if (error.code === 'ENOENT')
+                return [];
+            throw error;
+        }
+    }
+    async function writePatch(rows) {
+        const write = options.atomic ?? ((filename, content) => writeFileAtomic(filename, content, { mode: 0o600 }));
+        // Boot fails on an empty or comment-only patch file, so an emptied list is written as `[]`.
+        await write(options.patchPath, rows.length === 0 ? '[]\n' : serializeRows(rows));
+    }
+    function requireRow(rows, serverName) {
+        const row = rows.find(candidate => candidate.id === rowId(serverName));
+        if (row === undefined)
+            throw new Error(`servers-store: unknown server "${serverName}"`);
+        return row;
+    }
+    return {
+        async list() {
+            return serverRows(await currentRows());
+        },
+        async add(server) {
+            requireName(server.serverName);
+            await requireUnique(server.serverName);
+            const id = rowId(server.serverName);
+            if (options.rowOps) {
+                await options.rowOps.insert({ id, name: MANAGER_MODULE, config: server });
+                return;
+            }
+            await writePatch([...await readPatchRows(), { id, name: CLIENT_MODULE, config: server }]);
+        },
+        async edit(serverName, config) {
+            requireName(serverName);
+            const next = { serverName, ...config };
+            if (options.rowOps) {
+                await options.rowOps.editRow(rowId(serverName), { config: next });
+                return;
+            }
+            const rows = await readPatchRows();
+            const row = requireRow(rows, serverName);
+            row.config = next;
+            await writePatch(rows);
+        },
+        async setEnabled(serverName, enabled) {
+            requireName(serverName);
+            if (options.rowOps) {
+                await options.rowOps.editRow(rowId(serverName), { disabled: !enabled });
+                return;
+            }
+            const rows = await readPatchRows();
+            const row = requireRow(rows, serverName);
+            if (enabled)
+                delete row.disabled;
+            else
+                row.disabled = true;
+            await writePatch(rows);
+        },
+        async remove(serverName) {
+            requireName(serverName);
+            if (options.rowOps) {
+                await options.rowOps.remove(rowId(serverName));
+                return;
+            }
+            await writePatch((await readPatchRows()).filter(row => row.id !== rowId(serverName)));
+        },
+    };
+}
+function rowId(serverName) {
+    return `mcp-${serverName}`;
+}
+function requireName(serverName) {
+    if (!SERVER_NAME_PATTERN.test(serverName))
+        throw new ServersStoreError(`invalid server name: "${serverName}"`, 'INVALID_SERVER_NAME');
+}
+/** Recognized server rows (both module names, valid config) mapped to stored servers with `enabled`. */
+function serverRows(rows) {
+    return rows.flatMap(row => isServerRow(row) ? [{ ...row.config, enabled: !row.disabled }] : []);
+}
+function isServerRow(row) {
+    if (row.name !== MANAGER_MODULE && row.name !== CLIENT_MODULE)
+        return false;
+    return isStdioConfig(row.config) || isHttpConfig(row.config);
+}
+function isStdioConfig(value) {
+    if (typeof value !== 'object' || value === null)
+        return false;
+    const config = value;
+    return typeof config.serverName === 'string' && config.transport === 'stdio'
+        && typeof config.command === 'string' && Array.isArray(config.args) && config.args.every(item => typeof item === 'string');
+}
+function isHttpConfig(value) {
+    if (typeof value !== 'object' || value === null)
+        return false;
+    const config = value;
+    return typeof config.serverName === 'string' && config.transport === 'streamable-http' && typeof config.url === 'string';
+}
+function parsePatch(text) {
+    const trimmed = text.trim();
+    if (trimmed === '' || trimmed === '[]')
+        return [];
+    const blocks = text.split('\n').reduce((acc, line) => {
+        if (line.startsWith('- '))
+            acc.push([line]);
+        else
+            acc.at(-1)?.push(line);
+        return acc;
+    }, []);
+    return blocks.flatMap(parseBlock);
+}
+/** One patch item: an `insert:` item yields the rows it nests, any other item is one row. */
+function parseBlock(lines) {
+    if (lines[0]?.trim() === '- insert:')
+        return parseInsertRows(lines.slice(1));
+    const row = parseRow(lines);
+    return row === undefined ? [] : [row];
+}
+/** The rows an `insert:` item nests: one indent level (four columns) deeper than top-level rows. */
+function parseInsertRows(lines) {
+    const blocks = lines.reduce((acc, line) => {
+        if (line.startsWith('    - '))
+            acc.push([line]);
+        else
+            acc.at(-1)?.push(line);
+        return acc;
+    }, []);
+    return blocks.flatMap(block => {
+        const row = parseRow(block.map(line => line.slice(4)));
+        return row === undefined ? [] : [{ ...row, inserted: true }];
+    });
+}
+function parseRow(lines) {
+    const row = {};
+    let config;
+    let list;
+    for (const line of lines) {
+        if (line.trim() === '')
+            continue;
+        const indent = line.length - line.trimStart().length;
+        const key = line.trim();
+        if (indent === 0) {
+            applyRowKey(row, key.slice(2));
+            continue;
+        }
+        if (indent === 2) {
+            list = undefined;
+            if (key === 'config:') {
+                config = {};
+                row.config = config;
+                continue;
+            }
+            applyRowKey(row, key);
+            continue;
+        }
+        if (indent === 4 && config !== undefined) {
+            if (key.endsWith(':')) {
+                list = [];
+                config[key.slice(0, -1)] = list;
+                continue;
+            }
+            const [name, value] = splitKeyValue(key);
+            config[name] = parseScalar(value);
+            continue;
+        }
+        if (indent >= 6 && list !== undefined && key.startsWith('- '))
+            list.push(parseScalar(key.slice(2)));
+    }
+    if (row.id === undefined || row.name === undefined)
+        return undefined;
+    return { id: row.id, name: row.name, config: row.config, disabled: row.disabled };
+}
+function applyRowKey(row, text) {
+    const [key, value] = splitKeyValue(text);
+    if (key === 'id')
+        row.id = parseScalar(value);
+    if (key === 'name')
+        row.name = parseScalar(value);
+    if (key === 'disabled')
+        row.disabled = parseBoolean(value);
+}
+function splitKeyValue(text) {
+    const index = text.indexOf(': ');
+    return [text.slice(0, index), text.slice(index + 2)];
+}
+// Strips either quote style: the host's serializer double-quotes module names,
+// the dialect writes them single-quoted (the host parses both identically).
+function parseScalar(text) {
+    const first = text.charAt(0);
+    if (text.length >= 2 && (first === "'" || first === '"') && text.endsWith(first))
+        return text.slice(1, -1);
+    return text;
+}
+function parseBoolean(text) {
+    return parseScalar(text) === 'true';
+}
+function serializeRows(rows) {
+    const inserted = rows.filter(row => row.inserted === true);
+    const topLevel = rows.filter(row => row.inserted !== true);
+    const block = inserted.length === 0 ? '' : `- insert:\n${inserted.map(serializeNestedRow).join('')}`;
+    return block + topLevel.map(serializeRow).join('');
+}
+/** One nested row: the row's serialization indented one level (the host's insert shape). */
+function serializeNestedRow(row) {
+    return serializeRow(row).split('\n').map(line => line === '' ? line : `    ${line}`).join('\n');
+}
+function serializeRow(row) {
+    const lines = [`- id: ${quote(row.id)}`, `  name: ${quote(row.name)}`];
+    if (row.disabled === true)
+        lines.push('  disabled: true');
+    lines.push('  config:');
+    lines.push(...serializeConfig(row.config ?? {}));
+    return `${lines.join('\n')}\n`;
+}
+function serializeConfig(config) {
+    return Object.entries(config).flatMap(([key, value]) => {
+        if (Array.isArray(value))
+            return [`    ${key}:`, ...value.map(item => `      - ${quote(String(item))}`)];
+        return [`    ${key}: ${scalar(value)}`];
+    });
+}
+function scalar(value) {
+    return typeof value === 'string' ? quote(value) : String(value);
+}
+// Quote anything carrying characters outside the bare-scalar safe set (module
+// names contain `@`, so they land quoted, matching the fixture dialect).
+const BARE_SCALAR_PATTERN = /^[A-Za-z0-9_./:-]+$/;
+function quote(value) {
+    return BARE_SCALAR_PATTERN.test(value) ? value : `'${value}'`;
+}
+//# sourceMappingURL=servers-store.js.map
