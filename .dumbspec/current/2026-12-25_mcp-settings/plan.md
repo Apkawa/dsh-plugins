@@ -38,12 +38,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `feat(mcp-settings): servers store, atomic write, /mcp-settings RPC with e2e matrix lane`
 
 ## Stage 3 — Client half: settings page + sidebar tab
-- [ ] Settings page `MCP Servers` (`settings.section` slot, order after model-settings): server list + add/edit form — transport select switches fields (stdio: command + args textarea one-per-line; streamable-http: url), enabled checkbox, remove; styled per repo canon (CSS Modules, `--dsw-alias-*` tokens, native controls)
-- [ ] Sidebar tab `MCP` (dsh-ghl pattern: `sidebarRightTabs.register` with guide entry + `slots.inject('sidebar.right.pane.tab')`): server list with toggles (global), same checkbox styling as settings
-- [ ] Client bundle build (tsdown + dsh-css-inline, `window.__ModuleLoader__` wrapper) + client unit tests (form field switching, toggle calls RPC carrier). Connectors compatibility needs no extra client work on 0.3.x — our manager-typed rows surface in the built-in Connectors tab automatically; optional feature-detection note in the pane (no duplicate UI enforcement)
+- [x] Settings page `MCP Servers` (`settings.section` slot, order after model-settings): server list + add/edit form — transport select switches fields (stdio: command + args textarea one-per-line; streamable-http: url), enabled checkbox, remove; styled per repo canon (CSS Modules, `--dsw-alias-*` tokens, native controls)
+- [x] Sidebar tab `MCP` (dsh-ghl pattern: `sidebarRightTabs.register` with guide entry + `slots.inject('sidebar.right.pane.tab')`): server list with toggles (global), same checkbox styling as settings
+- [x] Client bundle build (tsdown + dsh-css-inline, `window.__ModuleLoader__` wrapper) + client unit tests (form field switching, toggle calls RPC carrier). Connectors compatibility needs no extra client work on 0.3.x — our manager-typed rows surface in the built-in Connectors tab automatically; optional feature-detection note in the pane (no duplicate UI enforcement)
 
 **Criterion:** `pnpm typecheck` + client unit tests green; bundle builds (`lib/client.js` present).
-**Commit:**
+**Commit:** `feat(mcp-settings): settings page, sidebar MCP tab, client face tests`
 
 ## Stage 4 — Acceptance e2e (playwright)
 - [ ] Acceptance spec on the matrix: boot isolated DSH_HOME, dismiss first-run dialog, open settings → MCP Servers → add a stdio server, verify it appears; open sidebar MCP tab → toggle off → verify row `disabled` in patch; matrix both versions

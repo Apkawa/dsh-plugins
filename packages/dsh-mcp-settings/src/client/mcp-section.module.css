@@ -1,0 +1,253 @@
+/* The MCP settings section, in the settings-panel design language (numbers
+ * mirrored from reasoning-section.module.css): 14/22 body, 12/18 caption,
+ * capsule controls (h36 r18; h28 r14 in dense rows), 32px fields, and
+ * `border-l2` hairlines. Every color resolves through a `--dsw-alias-*`
+ * token, so light and dark themes both hold without own branches. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  color: var(--dsw-alias-label-primary);
+}
+
+/* Loading / empty states: plain text in the tertiary tone. */
+.stateText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* One MCP server row: outlined on the panel fill, name + badge + controls. */
+.rowCard {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rowName {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Reads as an annotation on the server name, not a second title. */
+.rowTag {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* The command line / URL under a row, in the code tone. */
+.detail {
+  margin: 0;
+  font-family: var(--ds-font-family-code);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowActions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The enabled checkbox: a plain checkbox + caption, accent-colored per theme. */
+.enabledRow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.enabledRow input[type='checkbox'] {
+  accent-color: var(--dsw-alias-brand-primary);
+}
+
+.enabledName {
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* Form field rows: caption + control on one line; the textarea stacks. */
+.fieldRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fieldStack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* A fixed column keeps the form labels aligned across rows. */
+.fieldLabel {
+  flex: none;
+  width: 72px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* `box-sizing` on every control: the app has no global border-box reset, so
+   without it outlined controls stand taller than their filled neighbours. */
+.textInput {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.textInput::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.textInput:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The args textarea: one arg per line, code tone, vertical resize only. */
+.argsInput {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--ds-font-family-code);
+  font-size: 12px;
+  line-height: 18px;
+  resize: vertical;
+}
+
+.argsInput::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.argsInput:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The pattern hint under the name field. */
+.hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The Add control sits right-aligned above the list. */
+.addButton {
+  align-self: flex-end;
+}
+
+.saveButton,
+.secondaryButton {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.saveButton {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.saveButton:hover:not(:disabled) {
+  background: var(--dsw-alias-button-primary-hover);
+}
+
+/* The dense capsule (h28 r14): row actions, add/retry/cancel sit inside rows. */
+.secondaryButton {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.saveButton:disabled,
+.secondaryButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.textInput:focus-visible,
+.argsInput:focus-visible,
+.enabledRow input[type='checkbox']:focus-visible,
+.saveButton:focus-visible,
+.secondaryButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
+}
+
+.errorNotice {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-error-primary);
+}
