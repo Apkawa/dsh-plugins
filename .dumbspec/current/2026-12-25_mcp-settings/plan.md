@@ -56,3 +56,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 
 **Criterion:** docs present, root list updated.
 **Commit:** `docs(mcp-settings): package AGENTS.md and root Projects entry`
+
+## Follow-up — portability fix (user remark, separate instance)
+- [x] Drop the unused `@apkawa/utils` workspace dependency from `packages/dsh-mcp-settings/package.json` (declared but never imported; breaks installs in workspaces lacking `@apkawa/utils`); reinstall, typecheck/build/test green
+
+**Criterion:** package installs in a workspace without `@apkawa/utils`; all lanes green.
+**Commit:** `fix(mcp-settings): drop unused workspace dep for portability`
