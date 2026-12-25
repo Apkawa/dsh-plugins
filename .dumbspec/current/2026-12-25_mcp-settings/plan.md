@@ -52,7 +52,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `test(mcp-settings): acceptance e2e lane with stale-toggle overlay fix`
 
 ## Stage 5 — Docs
-- [ ] `packages/dsh-mcp-settings/AGENTS.md` (structure, build, tests) + entry in root `AGENTS.md` Projects list
+- [x] `packages/dsh-mcp-settings/AGENTS.md` (structure, build, tests) + entry in root `AGENTS.md` Projects list
 
 **Criterion:** docs present, root list updated.
-**Commit:**
+**Commit:** `docs(mcp-settings): package AGENTS.md and root Projects entry`
