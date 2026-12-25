@@ -127,27 +127,27 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var mcp_section_module_css_default = {
-			"fieldRow": "TH5Rfq_fieldRow",
-			"rowTag": "TH5Rfq_rowTag",
 			"textInput": "TH5Rfq_textInput",
-			"saveButton": "TH5Rfq_saveButton",
 			"stateText": "TH5Rfq_stateText",
-			"fieldLabel": "TH5Rfq_fieldLabel",
-			"hint": "TH5Rfq_hint",
-			"secondaryButton": "TH5Rfq_secondaryButton",
-			"detail": "TH5Rfq_detail",
-			"formActions": "TH5Rfq_formActions",
-			"enabledRow": "TH5Rfq_enabledRow",
-			"rowHead": "TH5Rfq_rowHead",
-			"rowName": "TH5Rfq_rowName",
-			"argsInput": "TH5Rfq_argsInput",
-			"rowActions": "TH5Rfq_rowActions",
-			"rowCard": "TH5Rfq_rowCard",
 			"fieldStack": "TH5Rfq_fieldStack",
+			"fieldRow": "TH5Rfq_fieldRow",
+			"hint": "TH5Rfq_hint",
+			"saveButton": "TH5Rfq_saveButton",
+			"formActions": "TH5Rfq_formActions",
 			"enabledName": "TH5Rfq_enabledName",
-			"addButton": "TH5Rfq_addButton",
+			"fieldLabel": "TH5Rfq_fieldLabel",
+			"argsInput": "TH5Rfq_argsInput",
+			"enabledRow": "TH5Rfq_enabledRow",
+			"rowCard": "TH5Rfq_rowCard",
+			"rowHead": "TH5Rfq_rowHead",
 			"section": "TH5Rfq_section",
-			"errorNotice": "TH5Rfq_errorNotice"
+			"errorNotice": "TH5Rfq_errorNotice",
+			"rowName": "TH5Rfq_rowName",
+			"secondaryButton": "TH5Rfq_secondaryButton",
+			"rowTag": "TH5Rfq_rowTag",
+			"detail": "TH5Rfq_detail",
+			"rowActions": "TH5Rfq_rowActions",
+			"addButton": "TH5Rfq_addButton"
 		};
 		//#endregion
 		//#region src/client/McpSection.tsx
@@ -169,6 +169,7 @@ window.__ModuleLoader__.load({
 				children: "Loading MCP servers…"
 			});
 			if (state.phase === "error") return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+				"data-testid": "mcp-section",
 				className: mcp_section_module_css_default.section,
 				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
 					className: mcp_section_module_css_default.errorNotice,
@@ -277,6 +278,7 @@ window.__ModuleLoader__.load({
 				}
 			}
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+				"data-testid": "mcp-section",
 				className: mcp_section_module_css_default.section,
 				children: [
 					error !== void 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
@@ -293,6 +295,7 @@ window.__ModuleLoader__.load({
 						onRemove: (serverName) => void onRemove(serverName)
 					}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
 						type: "button",
+						"data-testid": "mcp-add",
 						className: `${mcp_section_module_css_default.secondaryButton} ${mcp_section_module_css_default.addButton}`,
 						disabled: busy,
 						onClick: openAdd,
@@ -315,11 +318,14 @@ window.__ModuleLoader__.load({
 		/** One server row: name + transport badge + enabled checkbox + edit/remove. */
 		function ServerRow({ server, busy, onEdit, onRemove, onToggle }) {
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+				"data-testid": "mcp-server-row",
+				"data-server-name": server.serverName,
 				className: mcp_section_module_css_default.rowCard,
 				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 					className: mcp_section_module_css_default.rowHead,
 					children: [
 						/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+							"data-testid": "mcp-server-name",
 							className: mcp_section_module_css_default.rowName,
 							title: server.serverName,
 							children: server.serverName
@@ -333,6 +339,7 @@ window.__ModuleLoader__.load({
 							title: "Checked, the server is enabled for sessions",
 							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
 								type: "checkbox",
+								"data-testid": "mcp-server-enabled",
 								checked: server.enabled,
 								disabled: busy,
 								onChange: (e) => onToggle(server, e.target.checked)
@@ -369,6 +376,7 @@ window.__ModuleLoader__.load({
 			const fields = fieldsFor(draft.transport);
 			const original = draft.original;
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+				"data-testid": "mcp-form",
 				className: mcp_section_module_css_default.rowCard,
 				children: [
 					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("header", {
@@ -488,6 +496,7 @@ window.__ModuleLoader__.load({
 						children: [
 							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
 								type: "button",
+								"data-testid": "mcp-save",
 								className: mcp_section_module_css_default.saveButton,
 								disabled: busy,
 								onClick: onSave,
@@ -528,17 +537,17 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var mcp_pane_module_css_default = {
-			"pane": "xXBtKa_pane",
-			"tag": "xXBtKa_tag",
+			"errorNotice": "xXBtKa_errorNotice",
+			"enabledRow": "xXBtKa_enabledRow",
 			"enabledName": "xXBtKa_enabledName",
 			"row": "xXBtKa_row",
+			"pane": "xXBtKa_pane",
+			"stateText": "xXBtKa_stateText",
+			"list": "xXBtKa_list",
 			"error": "xXBtKa_error",
 			"retry": "xXBtKa_retry",
 			"name": "xXBtKa_name",
-			"stateText": "xXBtKa_stateText",
-			"errorNotice": "xXBtKa_errorNotice",
-			"enabledRow": "xXBtKa_enabledRow",
-			"list": "xXBtKa_list"
+			"tag": "xXBtKa_tag"
 		};
 		//#endregion
 		//#region src/client/McpPane.tsx

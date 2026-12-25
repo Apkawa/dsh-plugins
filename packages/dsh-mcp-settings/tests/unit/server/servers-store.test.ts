@@ -312,6 +312,38 @@ describe('servers store — rowOps path', () => {
     expect(await store.list()).toEqual([{ serverName: 'weather', transport: 'streamable-http', url: 'https://example.test/mcp', enabled: true }])
   })
 
+  it('lists the file\'s disabled flag over a lagging configuration row', async () => {
+    // The 0.3.x disabled flip is a patch-file write the host watcher reconciles
+    // into the configuration rows with a lag; the file is authoritative for
+    // `disabled` meanwhile, so the list must reflect it immediately.
+    const patchPath = join(await scratch(), 'cordis.patch.yml')
+    await writeFile(patchPath, HTTP_DISABLED_ROW)
+    const ops = fakeRowOps([
+      { id: 'mcp-docs', name: MANAGER_MODULE, config: { serverName: 'docs', transport: 'streamable-http', url: 'https://example.test/mcp' }, inserted: true },
+    ])
+    const store = createServersStore({ patchPath, rowOps: ops })
+    expect(await store.list()).toEqual([DOCS_HTTP])
+  })
+
+  it('clears the disabled flag from a stale configuration row when the file dropped it', async () => {
+    const patchPath = join(await scratch(), 'cordis.patch.yml')
+    await writeFile(patchPath, STDIO_ROW)
+    const ops = fakeRowOps([
+      { id: 'mcp-weather', name: CLIENT_MODULE, config: { serverName: 'weather', transport: 'stdio', command: 'node', args: ['server.js'] }, inserted: true, disabled: true },
+    ])
+    const store = createServersStore({ patchPath, rowOps: ops })
+    expect(await store.list()).toEqual([WEATHER_STDIO])
+  })
+
+  it('keeps the configuration disabled flag when the file has no matching row', async () => {
+    const patchPath = join(await scratch(), 'cordis.patch.yml')
+    const ops = fakeRowOps([
+      { id: 'mcp-docs', name: MANAGER_MODULE, config: { serverName: 'docs', transport: 'streamable-http', url: 'https://example.test/mcp' }, inserted: true, disabled: true },
+    ])
+    const store = createServersStore({ patchPath, rowOps: ops })
+    expect(await store.list()).toEqual([DOCS_HTTP])
+  })
+
   it('rejects an invalid serverName before touching rowOps', async () => {
     const ops = fakeRowOps()
     const store = createServersStore({ patchPath: join(await scratch(), 'cordis.patch.yml'), rowOps: ops })

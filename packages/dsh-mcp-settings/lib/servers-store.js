@@ -23,9 +23,19 @@ const CLIENT_MODULE = '@deepseek-ai/dsh-mcp-client';
 const SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 export function createServersStore(options) {
     async function currentRows() {
-        if (options.rowOps)
-            return options.rowOps.configuration();
-        return readPatchRows();
+        if (!options.rowOps)
+            return readPatchRows();
+        // The disabled flip is a patch-file write the host watcher reconciles into
+        // the configuration rows with a lag; overlay the file's flags so the list
+        // reflects the store's own writes immediately — the file is authoritative
+        // for `disabled` (no other path writes it), and a configuration row the
+        // file does not carry keeps its own flag.
+        const rows = await options.rowOps.configuration();
+        const fileRows = await readPatchRows();
+        return rows.map(row => {
+            const fileRow = fileRows.find(candidate => candidate.id === row.id);
+            return fileRow === undefined ? row : { ...row, disabled: fileRow.disabled };
+        });
     }
     async function requireUnique(serverName) {
         if (serverRows(await currentRows()).some(server => server.serverName === serverName)) {

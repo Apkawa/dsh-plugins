@@ -62,7 +62,7 @@ export function McpSection(props: SectionProps) {
 
   if (state.phase === 'error') {
     return (
-      <div className={css.section}>
+      <div data-testid="mcp-section" className={css.section}>
         <p className={css.errorNotice} role="alert">{state.error ?? 'Failed to load MCP servers.'}</p>
         <button type="button" className={css.secondaryButton} onClick={() => props.load()}>Retry</button>
       </div>
@@ -152,12 +152,12 @@ export function McpSection(props: SectionProps) {
   }
 
   return (
-    <div className={css.section}>
+    <div data-testid="mcp-section" className={css.section}>
       {error !== undefined && <p className={css.errorNotice} role="alert">{error}</p>}
       {draft !== undefined ? (
         <ServerForm draft={draft} busy={busy} onChange={setDraft} onSave={() => void onSave()} onCancel={() => setDraft(undefined)} onRemove={serverName => void onRemove(serverName)} />
       ) : (
-        <button type="button" className={`${css.secondaryButton} ${css.addButton}`} disabled={busy} onClick={openAdd}>Add server</button>
+        <button type="button" data-testid="mcp-add" className={`${css.secondaryButton} ${css.addButton}`} disabled={busy} onClick={openAdd}>Add server</button>
       )}
       {state.servers.length === 0 && draft === undefined && <p className={css.stateText}>No MCP servers configured.</p>}
       {state.servers.map(server => (
@@ -176,12 +176,12 @@ function ServerRow({ server, busy, onEdit, onRemove, onToggle }: {
   onToggle(server: StoredServer, enabled: boolean): void
 }) {
   return (
-    <section className={css.rowCard}>
+    <section data-testid="mcp-server-row" data-server-name={server.serverName} className={css.rowCard}>
       <div className={css.rowHead}>
-        <span className={css.rowName} title={server.serverName}>{server.serverName}</span>
+        <span data-testid="mcp-server-name" className={css.rowName} title={server.serverName}>{server.serverName}</span>
         <span className={css.rowTag}>{server.transport}</span>
         <label className={css.enabledRow} title="Checked, the server is enabled for sessions">
-          <input type="checkbox" checked={server.enabled} disabled={busy} onChange={e => onToggle(server, e.target.checked)} />
+          <input type="checkbox" data-testid="mcp-server-enabled" checked={server.enabled} disabled={busy} onChange={e => onToggle(server, e.target.checked)} />
           <span className={css.enabledName}>Enabled</span>
         </label>
         <div className={css.rowActions}>
@@ -206,7 +206,7 @@ function ServerForm({ draft, busy, onChange, onSave, onCancel, onRemove }: {
   const fields = fieldsFor(draft.transport)
   const original = draft.original
   return (
-    <section className={css.rowCard}>
+    <section data-testid="mcp-form" className={css.rowCard}>
       <header className={css.rowHead}>
         <span className={css.rowName}>{original === undefined ? 'Add server' : `Edit ${original.serverName}`}</span>
       </header>
@@ -257,7 +257,7 @@ function ServerForm({ draft, busy, onChange, onSave, onCancel, onRemove }: {
         <span className={css.enabledName}>Enabled</span>
       </label>
       <div className={css.formActions}>
-        <button type="button" className={css.saveButton} disabled={busy} onClick={onSave}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" data-testid="mcp-save" className={css.saveButton} disabled={busy} onClick={onSave}>{busy ? 'Saving…' : 'Save'}</button>
         <button type="button" className={css.secondaryButton} disabled={busy} onClick={onCancel}>Cancel</button>
         {original !== undefined && (
           <button type="button" className={css.secondaryButton} disabled={busy} onClick={() => onRemove(original.serverName)}>Remove</button>

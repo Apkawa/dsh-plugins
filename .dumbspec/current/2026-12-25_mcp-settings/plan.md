@@ -46,10 +46,10 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `feat(mcp-settings): settings page, sidebar MCP tab, client face tests`
 
 ## Stage 4 — Acceptance e2e (playwright)
-- [ ] Acceptance spec on the matrix: boot isolated DSH_HOME, dismiss first-run dialog, open settings → MCP Servers → add a stdio server, verify it appears; open sidebar MCP tab → toggle off → verify row `disabled` in patch; matrix both versions
+- [x] Acceptance spec on the matrix: boot isolated DSH_HOME, dismiss first-run dialog, open settings → MCP Servers → add a stdio server, verify it appears; open sidebar MCP tab → toggle off → verify row `disabled` in patch; matrix both versions
 
 **Criterion:** playwright acceptance lane passes on 0.2.1-rc.5 and 0.3.0-rc.4.
-**Commit:**
+**Commit:** `test(mcp-settings): acceptance e2e lane with stale-toggle overlay fix`
 
 ## Stage 5 — Docs
 - [ ] `packages/dsh-mcp-settings/AGENTS.md` (structure, build, tests) + entry in root `AGENTS.md` Projects list
