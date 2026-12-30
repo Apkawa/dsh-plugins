@@ -27,7 +27,7 @@ If you previously hand-edited the installed preset file
 `compaction-basic` headroom/max tokens) as a stopgap, this plugin supersedes
 that edit: on boot (validated on dsh 0.2.x and 0.3.x) it restates the standard
 preset's compaction config with lower thresholds — `compaction-basic`
-headroomTokens 8192 / maxTokens 16384 and the tool-result pruner's thresholdChars
+headroomTokens 8192 / maxTokens 32768 and the tool-result pruner's thresholdChars
 8192 / headChars 4096 / tailChars 1024 — via a bundle patch applied at profile
 load, before the preset mounts. Restore that file to its shipped state (or
 reinstall `@deepseek-ai/dsh-web-app`) and let the plugin own the override:

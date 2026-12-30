@@ -7,6 +7,13 @@
  * observable: it scans the cordis store for the mounted `compaction` engine
  * and reports its effective config on stderr once — the line the e2e boot
  * lane asserts.
+ *
+ * The fix constants live in the plugin's own config (inserted by
+ * `cordis.patch.yml`): `apply` resolves them with the defaults below and, once
+ * the mounted engine is found, reports a drift line when the mounted values
+ * differ — the preset restatement is a static mirror of this config (bundle
+ * patches do not interpolate each other), so editing one file without the
+ * other shows up here instead of silently.
  */
 
 import { Context } from '@deepseek-ai/cordis'
@@ -17,9 +24,59 @@ export const name = 'compaction-fix'
 /** The observable reads `ctx.reflect` (mixed onto every context), so no inject is declared (sanity.test.ts pins `inject` to `[]`). */
 export const inject: string[] = []
 
-export interface Config {}
+export interface Config {
+  /** Headroom budget restated into `compaction-basic` (default 8192). */
+  headroomTokens?: number
+  /** Summarization output cap restated into `compaction-basic` (default 32768). */
+  maxTokens?: number
+}
 
-export const Config: z<Config> = z.object({})
+export const Config: z<Config> = z.object({
+  /** Headroom budget for the compaction-basic budget math (default: 8192). */
+  headroomTokens: z.number().step(1).min(0),
+  /** Summarization token cap for compaction-basic (default: 32768). */
+  maxTokens: z.number().step(1).min(1),
+})
+
+/** Default headroom budget when the plugin config omits `headroomTokens`. */
+export const DEFAULT_HEADROOM_TOKENS = 8192
+
+/** Default summarization cap when the plugin config omits `maxTokens`. */
+export const DEFAULT_MAX_TOKENS = 32768
+
+/** The fix constants resolved from the plugin config (defaults applied). */
+export interface ResolvedFixConfig {
+  headroomTokens: number
+  maxTokens: number
+}
+
+/**
+ * Resolve the plugin's fix constants from its config, filling omitted fields
+ * with the shipped defaults (the values `cordis.patch.yml` inserts).
+ *
+ * @param config - the plugin config as delivered by the loader (may be empty).
+ * @returns the effective headroom/maxTokens pair.
+ */
+export function resolveFixConfig(config: Config = {}): ResolvedFixConfig {
+  return {
+    headroomTokens: config.headroomTokens ?? DEFAULT_HEADROOM_TOKENS,
+    maxTokens: config.maxTokens ?? DEFAULT_MAX_TOKENS,
+  }
+}
+
+/**
+ * The drift line when the mounted engine reads back different fix constants
+ * than the plugin config resolved — the preset restatement was edited without
+ * the plugin config (or vice versa). Absent when both agree.
+ *
+ * @param expected - the fix constants resolved from the plugin config.
+ * @param mounted - the mounted engine's effective config.
+ * @returns the stderr line, or `undefined` when there is no drift.
+ */
+export function configDriftLine(expected: ResolvedFixConfig, mounted: MountedCompactionConfig): string | undefined {
+  if (expected.headroomTokens === mounted.headroomTokens && expected.maxTokens === mounted.maxTokens) return undefined
+  return `compaction-fix: config drift: plugin config headroom=${expected.headroomTokens} max=${expected.maxTokens} but mounted headroom=${mounted.headroomTokens} max=${mounted.maxTokens}`
+}
 
 /** The user's cataloged context window the reference threshold is computed against. */
 const REFERENCE_CONTEXT_WINDOW = 100000
@@ -70,14 +127,22 @@ export function mountedCompactionConfigLine(config: MountedCompactionConfig): st
   return `compaction-fix: mounted compaction config: headroom=${config.headroomTokens} max=${config.maxTokens} threshold=${threshold}`
 }
 
-/** Starts the store-scan observable; the returned disposer clears the scan when the plugin row is disposed first. */
-export function apply(ctx: Context): () => void {
+/**
+ * Starts the store-scan observable; the returned disposer clears the scan
+ * when the plugin row is disposed first. Once the mounted engine is found it
+ * writes the mounted-config line, plus a drift line when the mounted fix
+ * constants differ from the ones resolved from this plugin's config.
+ */
+export function apply(ctx: Context, config: Config = {}): () => void {
+  const expected = resolveFixConfig(config)
   const deadline = Date.now() + SCAN_TIMEOUT_MS
   const scan = setInterval(() => {
-    const config = findMountedCompactionConfig(ctx)
-    if (config !== undefined) {
+    const mounted = findMountedCompactionConfig(ctx)
+    if (mounted !== undefined) {
       clearInterval(scan)
-      process.stderr.write(`${mountedCompactionConfigLine(config)}\n`)
+      process.stderr.write(`${mountedCompactionConfigLine(mounted)}\n`)
+      const drift = configDriftLine(expected, mounted)
+      if (drift !== undefined) process.stderr.write(`${drift}\n`)
       return
     }
     if (Date.now() < deadline) return

@@ -1,7 +1,14 @@
 # The compaction-fix bundle patch: inserts the compaction-fix plugin row into
 # any profile that installs this package. The host half fixes dsh's automatic
 # compaction threshold by restating the standard preset's compaction config at
-# boot (live, no-save; see README.md).
+# boot (live, no-save; see README.md). The config below is the plugin's local
+# source of truth for the fix constants: the preset restatement in
+# patches/preset-standard.patch.yml mirrors these values (bundle patches are
+# static and do not interpolate each other), and apply() reports a drift line
+# on stderr if the mounted engine reads back different numbers.
 - insert:
     - id: compaction-fix
       name: '@apkawa/dsh-compaction-fix'
+      config:
+        headroomTokens: 8192
+        maxTokens: 32768

@@ -38,8 +38,8 @@ describe('referenceThresholdTokens', () => {
 
 describe('mountedCompactionConfigLine', () => {
   it('formats the fixed config as the e2e-asserted line', () => {
-    const line = mountedCompactionConfigLine({ thresholdRatio: 0.8, headroomTokens: 8192, maxTokens: 16384 })
-    expect(line).toBe('compaction-fix: mounted compaction config: headroom=8192 max=16384 threshold=80000')
+    const line = mountedCompactionConfigLine({ thresholdRatio: 0.8, headroomTokens: 8192, maxTokens: 32768 })
+    expect(line).toBe('compaction-fix: mounted compaction config: headroom=8192 max=32768 threshold=80000')
   })
 
   it('formats a pristine (unfixed) config as a distinct line', () => {

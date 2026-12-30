@@ -2,10 +2,10 @@
 
 Host-only Cordis plugin: fixes dsh's automatic compaction threshold by shipping
 a boot patch that restates the standard preset's `preset-standard` row with the
-compaction config overrides (hard-coded fix constants; the `Config` schema stays
-empty until a future stage parameterizes them), plus a read-only store-scan
-observable that reports the mounted compaction service's effective config on
-boot. Configuration and caveats: [README.md](./README.md).
+compaction config overrides (fix constants declared in the plugin's own
+`cordis.patch.yml` config — see "The fix itself" below), plus a read-only
+store-scan observable that reports the mounted compaction service's effective
+config on boot. Configuration and caveats: [README.md](./README.md).
 
 Repo-wide rules (style, commits, TDD, sandbox): [../../AGENTS.md](../../AGENTS.md).
 
@@ -61,9 +61,18 @@ patch file is updated.
 **The fix itself**:
 
 - `compaction-basic` gains an explicit `config: {headroomTokens: 8192,
-  maxTokens: 16384}` — the native rc.4 row carries NO config block, so a
+  maxTokens: 32768}` — the native rc.4 row carries NO config block, so a
   verbatim copy would keep the pristine 65536 headroom (which collapses the
   threshold on a 100K window).
+- The fix constants are declared in the plugin's own config (`cordis.patch.yml`
+  inserts the row with `headroomTokens: 8192` / `maxTokens: 32768`); the
+  preset restatement mirrors them statically — bundle patches do not
+  interpolate each other, so the two files must be edited together (a unit test
+  pins the sync). `Config` validates the pair (integer, headroom ≥ 0,
+  maxTokens ≥ 1); `apply` resolves omitted fields to the same defaults
+  (`DEFAULT_HEADROOM_TOKENS` / `DEFAULT_MAX_TOKENS`) and, once the mounted
+  engine is found, writes a `compaction-fix: config drift: …` line when the
+  mounted values differ from the resolved plugin config.
 - `tool-result-pruner` sizes restated explicitly:
   `{thresholdChars: 8192, headChars: 4096, tailChars: 1024}` (already the
   native values).
@@ -81,7 +90,7 @@ echoing the MOUNTED values (not fix constants — a patch that failed to land
 reads back as a different line and fails the e2e assertion):
 
 ```
-compaction-fix: mounted compaction config: headroom=8192 max=16384 threshold=80000
+compaction-fix: mounted compaction config: headroom=8192 max=32768 threshold=80000
 ```
 
 Past the deadline it writes `compaction-fix: mounted compaction service NOT
@@ -95,21 +104,26 @@ Host half only (`src/*.ts`; composition root, unit-tested):
 
 * `index.ts` — composition root: plugin `name` (`compaction-fix`), `inject`
   (empty — the observable reads `ctx.reflect`, which is mixed onto every
-  context, so no inject is needed; `sanity.test.ts` pins it), the empty
-  `Config` schema, and `apply` (starts the store-scan observable). The
-  exported pure helpers are unit-tested: `referenceThresholdTokens` (the
-  reference-threshold computation) and `mountedCompactionConfigLine` (the
-  stderr-line format). The store-scan details (`findMountedCompactionConfig`,
-  `isMountedCompactionConfig`) stay module-private.
+   context, so no inject is needed; `sanity.test.ts` pins it), the `Config`
+   schema (`headroomTokens` / `maxTokens`, optional), and `apply` (starts the
+   store-scan observable). The exported pure helpers are unit-tested:
+   `referenceThresholdTokens` (the reference-threshold computation),
+   `mountedCompactionConfigLine` (the stderr-line format), `resolveFixConfig`
+   (plugin config → effective fix constants) and `configDriftLine` (mounted
+   vs resolved mismatch). The store-scan details
+   (`findMountedCompactionConfig`, `isMountedCompactionConfig`) stay
+   module-private.
 
 **Tests**: `tests/unit/server/<module>.test.ts` — vitest node env, no network
-(`pnpm test`, 12 tests). `sanity.test.ts` asserts the plugin identity
+(`pnpm test`, 18 tests). `sanity.test.ts` asserts the plugin identity
 (`name`, `inject`, `apply`);
 `compaction-threshold-arithmetic.test.ts` verifies the injected fixture values
 against the upstream threshold formula transcribed verbatim (including the
 pristine-default hazard and the 0.3.x reserved-tokens guard);
 `compaction-observable.test.ts` pins the observable math and line format
-(fixed vs pristine read-back).
+(fixed vs pristine read-back); `compaction-config.test.ts` pins the `Config`
+schema, `resolveFixConfig` defaults, the drift line, and the sync between
+`cordis.patch.yml` and `patches/preset-standard.patch.yml`.
 
 **E2E**: `tests/e2e/server/boot.test.ts` — live boot smoke via the vitest
 wrapper `tests-helpers/e2e/dsh-fixture.ts` over the shared core; the version

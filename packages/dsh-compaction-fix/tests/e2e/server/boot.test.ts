@@ -16,7 +16,7 @@ import { E2E_DSH_VERSIONS } from '@root/tests-helpers/e2e/dsh.ts'
  *    `thresholdRatio`), derives the pressure threshold the fix yields for the
  *    reference 100K window — floor(min(100000 × 0.8, 100000 − 8192)) = 80000,
  *    per the compaction-basic threshold math — and writes the line
- *    `compaction-fix: mounted compaction config: headroom=8192 max=16384
+ *    `compaction-fix: mounted compaction config: headroom=8192 max=32768
  *    threshold=80000` to stderr. The fix itself arrives earlier, as a boot
  *    patch (`dsh.bundle.patch` → `patches/preset-standard.patch.yml`) that
  *    restates the `preset-standard` row's whole config at profile load, before
@@ -49,7 +49,7 @@ import { E2E_DSH_VERSIONS } from '@root/tests-helpers/e2e/dsh.ts'
  * impl; threshold derived from the mounted thresholdRatio and the reference
  * 100K window: floor(min(100000 × 0.8, 100000 − 8192)) = 80000).
  */
-const MOUNTED_CONFIG_LINE = 'compaction-fix: mounted compaction config: headroom=8192 max=16384 threshold=80000'
+const MOUNTED_CONFIG_LINE = 'compaction-fix: mounted compaction config: headroom=8192 max=32768 threshold=80000'
 
 describe.each(E2E_DSH_VERSIONS)('compaction-fix e2e (live dsh web, %s)', (version) => {
   let handle: DshHandle | undefined
