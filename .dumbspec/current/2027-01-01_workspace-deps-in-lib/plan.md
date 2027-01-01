@@ -20,9 +20,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `docs(dumbspec): spec + plan for workspace deps into lib`
 
 ## Stage 1 — Deep research: inlining @apkawa/utils into host lib/
-- [ ] Compare option A (tsdown host entry, bundle only `@apkawa/utils`, rest external; multi-entry vs single bundle for host `lib/*.js`) against option B (vendor `src/log.ts` into each consumer) — evidence: existing `tsdown.config.ts` shape, `tsconfig.json` host include/exclude, how host `lib/index.js` imports sibling modules
-- [ ] Decide the mechanism; record decision + rationale in `research.md` and update `spec.md` (approach + `## Changes` entry)
-- [ ] Confirm the same mechanism fits all three consumers (ghl, model-settings, web-search-ddgs — note web-search-ddgs has no tsdown/client at all)
+- [x] Compare option A (tsdown host entry, bundle only `@apkawa/utils`, rest external; multi-entry vs single bundle for host `lib/*.js`) against option B (vendor `src/log.ts` into each consumer) — evidence: existing `tsdown.config.ts` shape, `tsconfig.json` host include/exclude, how host `lib/index.js` imports sibling modules
+- [x] Decide the mechanism; record decision + rationale in `research.md` and update `spec.md` (approach + `## Changes` entry)
+- [x] Confirm the same mechanism fits all three consumers (ghl, model-settings, web-search-ddgs — note web-search-ddgs has no tsdown/client at all)
 
 **Criterion:** One mechanism chosen with recorded evidence; `spec.md` no longer has the mechanism as an open question.
 **Commit:** `docs(dumbspec): utils inlining mechanism decided`
