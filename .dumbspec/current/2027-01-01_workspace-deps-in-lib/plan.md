@@ -67,3 +67,15 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 
 **Criterion:** All builds/typechecks green; no `workspace:*` in `dependencies` anywhere; acceptance report confirms the original `ERR_PNPM_WORKSPACE_PKG_NOT_FOUND` is gone for all four plugins.
 **Commit:** `chore: rebuild lib/ after workspace-deps inlining`
+
+## Stage 7 — Rework: single source via tsdown host (follow-up)
+User follow-up: hand-copied `src/log.ts` in three packages is not liked — shared logic must live in exactly one place (`packages/utils/src/log.ts`).
+- [ ] Trial on dsh-web-search-ddgs (simplest, tsc-only): host tsdown config, single entry `src/index.ts`, bundle only `@apkawa/utils`, externals `node:*` + `@deepseek-ai/schemastery`; prove `lib/index.js` single-file, `Log` inlined once, and how `.d.ts` are produced (tsdown `dts` vs declaration-only `tsc` pass)
+- [ ] Decide the host-build pattern from the trial; record in `research.md` + `spec.md`
+- [ ] dsh-web-search-ddgs: revert imports to `'@apkawa/utils'`, remove vendored `src/log.ts`, `@apkawa/utils` → `devDependencies: workspace:*`, build = host tsdown (+ declarations per pattern); rebuild, typecheck, tests, isolated-profile install
+- [ ] dsh-ghl: same pattern (host tsdown config separate from existing client tsdown config); revert imports, remove vendored `src/log.ts`, `devDependencies`; rebuild, typecheck, tests, isolated-profile install
+- [ ] dsh-model-settings: same pattern; revert imports, remove vendored `src/log.ts`, `devDependencies`; rebuild, typecheck, tests, isolated-profile install
+- [ ] Repo-wide: `pnpm -r build` + `pnpm -r typecheck` green; `rg` shows no `workspace:*` in any `dependencies` (only attach-editor + three utils consumers in `devDependencies`); acceptance re-check (all 4 install in isolated profile, host `lib/index.js` self-contained)
+
+**Criterion:** No `src/log.ts` copies in any consumer; single source `packages/utils/src/log.ts`; each host `lib/index.js` is a single self-contained bundle with `Log` inlined once; all builds/typechecks/tests green; isolated-profile installs pass.
+**Commit:** one commit per package + final `chore: rebuild lib/ after tsdown host rework`

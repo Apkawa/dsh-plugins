@@ -37,3 +37,4 @@
 - 2027-01-01T11:13:52+03:00 -- v1, initial spec (draft + research)
 - 2027-01-01T11:17:01+03:00 -- user decided: mechanism for @apkawa/utils inlining goes to a deep-research stage in the plan (compare tsdown host vs vendoring Log); patch version bump for each changed plugin
 - 2027-01-01T11:23:10+03:00 -- Stage 1 decision: vendor `packages/utils/src/log.ts` into each consumer's `src/log.ts` (option B); tsdown host (A) and post-build script (C) rejected; `packages/utils` stays as canonical source + test home
+- 2027-01-01T11:50:48+03:00 -- user follow-up: vendoring (hand copies of `log.ts` in three packages) is not liked — shared logic must live in exactly one place. Stage 7 rework: host via tsdown (option A1) — `src/` imports `@apkawa/utils` again from the single source `packages/utils/src/log.ts`, host bundle inlines it once; vendored `src/log.ts` copies removed
