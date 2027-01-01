@@ -206,3 +206,78 @@ Evidence suggests one variant is worth recording, not building unprompted:
 5. Should a regression guard be added (e.g. a test or build assertion that no `lib/*.js` contains `@apkawa/utils` / `@apkawa/image-editor` after build)? Today no such check exists; the prior audit's acceptance criterion in spec.md is manual.
 6. Version bump: per spec.md decision, patch bump each changed plugin — does vendoring count as a change to `packages/utils` itself if it is kept (0.1.0 → 0.1.1) or deleted (no bump)?
 7. Orphan `lib/log.js` (dbg) regeneration under B/A: confirm the rebuilt `lib/log.js`/`lib/log.d.ts` diff is exactly `dbg` → `Log` and no stale `lib/log.js.map` survives a clean rebuild.
+
+## Stage 7 trial: tsdown host (ddgs)
+
+Trial only, uncommitted, in place in `packages/dsh-web-search-ddgs` (2027-01-01). No `spec.md`/`plan.md` edits by this trial (the pre-existing `plan.md` `[~]` mark was already in the tree).
+
+### Starting state (verified)
+
+- `package.json`: `0.1.1`, `"type": "module"`, `main`/`exports["."]` → `lib/index.js` + `types: ./lib/index.d.ts`, no `dependencies`, `build: tsc -p tsconfig.json`, `typecheck: tsc -p tsconfig.json --noEmit`. `tsconfig.json`: `include: ["src"]`, `exclude: ["tests"]`, `outDir: lib`, `rootDir: src`, `declaration` + `sourceMap: true`, `module: esnext`, `moduleResolution: bundler`, `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`.
+- Current `lib/index.js` is ESM (`import`/`export`, type-only imports erased, sibling imports `./log.js`, `./provider.js`, `./runner.js`).
+- Bare imports in host `src/`: value — `node:os`, `node:path`, `node:fs`, `node:child_process`, `node:url`, `@deepseek-ai/schemastery` (`z`); `@apkawa/utils` (`Log`, 3 sites: `index.ts`, `provider.ts`, `runner.ts`). Type-only, erased — `import type { Context } from '@deepseek-ai/cordis'`, `import type {} from '@deepseek-ai/dsh-web'`, `import type { WebSearchProvider, … } from '@deepseek-ai/dsh-web'`, `import type { DdgsItem, DdgsRunner, SearchParams } from './runner.ts'`. No value import of cordis/dsh-web anywhere. `packages/utils`: `src/index.ts` re-exports `Log` from `./log.ts`; `src/log.ts` (45 lines, zero imports, module-level `const registry = new Map<string, Log>()`).
+- `packages/dsh-ghl/tsdown.config.ts` convention: client-only (`entry: { client: './src/client/index.ts' }`, `format: 'cjs'`, `platform: 'browser'`, `dts: true`, `clean: false`, `outputOptions.entryFileNames: 'client.js'` + banner/footer/intro + lightningcss `dsh-css-inline` plugin, `noExternal` predicate over `PLATFORM_MODULES`). Host tsdown needs the opposite shape: separate config, `esm`/`node`, no banner/footer/CSS.
+- tsdown 0.22.14 types (`packages/dsh-ghl/node_modules/tsdown/dist/types-DP3_0kws.d.mts`): `noExternal`/`external` are `@deprecated` in favour of `deps.alwaysBundle` (`Arrayable<string | RegExp> | NoExternalFn`) / `deps.neverBundle`; `hash` defaults `true`; `clean` defaults `true`; `dts` auto-detected from `exports.types` presence.
+
+### Trial changes
+
+- 3 imports reverted to `import { Log } from '@apkawa/utils'`; `src/log.ts` deleted.
+- `devDependencies`: added `"@apkawa/utils": "workspace:*"` and `"tsdown": "catalog:"` (not `dependencies`). `pnpm install --no-frozen-lockfile` (one-off, to update the lockfile; +6 lines: `link:../utils` + `tsdown 0.22.14(typescript@6.0.3)`). `node_modules/@apkawa/utils` → `../../../utils` symlink.
+- New `packages/dsh-web-search-ddgs/tsdown.host.config.ts` (separate from any future client config; invoked explicitly with `--config`, so default `tsdown` discovery never picks it up):
+
+```ts
+import { defineConfig } from 'tsdown'
+
+// Host half only: single entry, ESM for node. Bundle ONLY @apkawa/utils
+// (devDependency, workspace:*) so lib/index.js is self-contained; keep
+// node:* builtins and the @deepseek-ai/schemastery peer external.
+// cordis / dsh-web imports in src/ are `import type` only and are erased.
+// No banner/footer/CSS plugin (unlike the client configs).
+// clean: false so this config can share outDir lib/ with other invocations.
+// dts: false — declarations come from a declaration-only tsc pass
+// (`tsc -p tsconfig.json --emitDeclarationOnly`) in the build script;
+// tsdown `dts: true` emitted a bogus lib/index.ts instead of lib/index.d.ts.
+export default defineConfig({
+  entry: { index: './src/index.ts' },
+  outDir: 'lib',
+  format: 'esm',
+  platform: 'node',
+  target: 'es2024',
+  dts: false,
+  clean: false,
+  hash: false,
+  sourcemap: true,
+  deps: {
+    alwaysBundle: ['@apkawa/utils'],
+    neverBundle: ['@deepseek-ai/schemastery', /^node:/],
+  },
+  outputOptions: {
+    entryFileNames: 'index.js',
+  },
+})
+```
+
+- `build` is now: `tsdown --config tsdown.host.config.ts && tsc -p tsconfig.json --emitDeclarationOnly` (the `dts: false` + declaration-only half was chosen after testing both, below).
+
+### Build results
+
+- Host JS via tsdown (first run, `dts: true`): `lib/index.js 8.53 kB` (+ `index.js.map`), exit 0, 1298 ms. Final `pnpm build` (above): `2 files, total: 25.61 kB`, exit 0, 43 ms; deterministic — `lib/index.js` md5 `6a8388729f40132f98afe876daad80a0` identical across the `dts:true` and `dts:false` runs.
+- `.d.ts` verdict — **(b) declaration-only `tsc` wins; `dts: true` is broken for this entry**:
+  - (a) `dts: true` emitted `lib/index.ts` (0.55 kB) + `lib/index.ts.map` — a `.ts`, not `lib/index.d.ts`. Its content is rolldown-plugin-dts output with runtime-shaped `var [name] = [0, () => [], []]` blocks, imports `Context` as a value (`import { Context } from "@deepseek-ai/cordis"`), and drops the `Config` interface / real `apply` signature. The pre-existing `lib/index.d.ts` was left untouched (stale). No per-module `.d.ts` appeared. Not usable without further investigation (e.g. `dts` file-naming/extension options, or a `tsconfig` variant).
+  - (b) `tsc -p tsconfig.json --emitDeclarationOnly` (exit 0) regenerated `index.d.ts`, `provider.d.ts`, `runner.d.ts` only, and **byte-identically** (zero `git diff` on all three `.d.ts` files), with `lib/index.js` md5 and mtime untouched (no `.js`/`.js.map` overwrite). `log.d.ts` was not regenerated (source gone) and is stale. `index.d.ts` still needs no `@apkawa/utils` — the `Log` import is internal, so declarations are unchanged by the revert.
+- `lib/` before → after:
+  - Before (12 tracked files): `index.js`, `index.js.map`, `index.d.ts`, `log.js`, `log.js.map`, `log.d.ts`, `provider.js`, `provider.js.map`, `provider.d.ts`, `runner.js`, `runner.js.map`, `runner.d.ts`.
+  - After (5 files): `index.js` (8,532 B, bundled), `index.js.map`, `index.d.ts`, `provider.d.ts`, `runner.d.ts`. Stale and removed by hand (tsdown `clean: false` preserves them): `provider.js`, `provider.js.map`, `runner.js`, `runner.js.map`, `log.js`, `log.js.map`, `log.d.ts`. `provider.d.ts`/`runner.d.ts` remain because the declaration-only pass regenerates them unchanged; `exports` only references `lib/index.d.ts`, so they are internal-only (a follow-up may drop them and/or the declaration pass, but they cost nothing and keep per-module types).
+- Inlining proof: `grep -c "var Log = class Log"` = 1, `grep -c "const registry"` = 1 (`const registry = /* @__PURE__ */ new Map();` under `//#region ../utils/lib/log.js`) — resolved from `packages/utils/lib/log.js` (built lib, via `exports`), not `src/`. The `new Log('web-search-ddgs')` in all three modules therefore shares one registry singleton, as before. `lib/index.js` is a single 256-line file; head imports are exactly the six bare value imports: `node:os`, `node:path`, `@deepseek-ai/schemastery`, `node:fs`, `node:child_process`, `node:url` — no `from '@apkawa/utils'`, no `./provider.js`/`./runner.js`/`./log.js`, no `cordis`/`dsh-web` (auto-externalization of `node:*` on `platform: 'node'` confirmed even without the `neverBundle` regex, which is kept for explicitness). `DEFAULT_SCRIPT_PATH` still resolves `../ddgs-search.py` relative to `lib/`, unchanged. Rebuild after deleting the stale files reproduced the identical `lib/index.js`.
+- `pnpm typecheck`: exit 0 with the reverted imports (resolution via the `node_modules/@apkawa/utils` symlink → `lib/index.d.ts`; `tsconfig` include `src`, `noEmit`).
+- `node -e "import('./lib/index.js')"` (from repo root and from the package dir): exit 0 both ways; exports `Config, DEFAULT_VENV_DIR, apply, inject, name`; `name = web-search-ddgs`, `inject = ["web"]`. Only runtime peer needed is `@deepseek-ai/schemastery` (resolved through the package's `node_modules`); no `@apkawa/utils` resolution at runtime.
+- `pnpm test`: 5 files, 21 tests, all passed (no test imports changed).
+
+### Open questions for ghl / model-settings
+
+1. Two configs sharing `outDir: 'lib'` with `clean: false` — proven safe for the host alone; untested in combination: host `tsdown --config tsdown.host.config.ts` + client `tsdown` (default `tsdown.config.ts`) in one `build`. Order matters: each must keep `clean: false` (the client config already does); verify no shared cache/state and that neither run deletes the other's output, and that a stale `lib/index.ts` from a `dts: true` experiment does not linger. Recommend `build: tsdown --config tsdown.host.config.ts && tsc -p tsconfig.json --emitDeclarationOnly && tsdown` (host first, client last) — or keep the client's own `tsc` host pass if its `tsconfig` excludes `src/client`.
+2. ghl/model-settings host `tsconfig`s exclude `src/client`; their declaration-only pass must keep that exclusion, and their `lib/*.d.ts` set (6 / 9 files incl. per-module) would survive unchanged, just as ddgs's did.
+3. `dts: true` still uninvestigated: is there a `dts` option (`entryFileNames`/extension) that emits a real `index.d.ts`, or should the declaration-only `tsc` pass be the standing pattern? Until proven, prefer the pass — it preserves every per-module `.d.ts` and needs no new option surface.
+4. Stale-file discipline with `clean: false`: the build never deletes old `lib/*.js`; the trial needed 7 manual `rm`s. A real adoption should either add a one-off cleanup to the implementing commit or a `clean` on the *first* (host) invocation only — but `clean: true` on host would wipe a previously built `lib/client.js` when rebuilding host alone, so the manual one-off (or an explicit `rm` list in `build`) is the safer default; consider a regression guard asserting no `lib/*.js` contains `@apkawa/utils` and no sibling `lib/{provider,runner,log}.js` after build.
+5. `alwaysBundle` resolves through the *built* `packages/utils/lib/`, so `packages/utils` must be built before the host build (`pnpm -r build` ordering / root build script); if utils `lib/` is stale, the inlined `Log` is stale too. Should `packages/utils` get its own `tsdown` or stay `tsc`-only?
+6. Should `sourcemap: true` (kept here to match the old `tsc` `sourceMap`) stay in the host config, and does `hash: false` matter for a single entry (no hashed chunks were emitted either way in this trial)?
