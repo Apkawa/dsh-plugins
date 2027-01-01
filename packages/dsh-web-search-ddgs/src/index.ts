@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-web'
 import z from '@deepseek-ai/schemastery'
-import { Log } from '@apkawa/utils'
+import { Log } from './log.ts'
 import { DdgsSearchProvider, DEFAULT_BACKEND, DEFAULT_MAX_RESULTS, DEFAULT_TIMEOUT_MS, PROVIDER_ID } from './provider.ts'
 import { createRunner, DEFAULT_SCRIPT_PATH } from './runner.ts'
 

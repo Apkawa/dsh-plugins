@@ -1,7 +1,7 @@
 {
   "name": "@apkawa/dsh-web-search-ddgs",
   "description": "ddgs-backed web search provider for dsh (default duckduckgo backend via a managed uv venv)",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -21,9 +21,6 @@
     "cordis.patch.yml",
     "ddgs-search.py"
   ],
-  "dependencies": {
-    "@apkawa/utils": "workspace:*"
-  },
   "license": "MIT",
   "engines": {
     "node": ">=24.0.0"

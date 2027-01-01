@@ -1,21 +1,39 @@
-/**
- * The plugin's gated logger. Every level except `error` is silent unless the process runs with
- * `DEBUG=1` (the exact value — no namespace globs); `error` is never gated, so failures stay
- * visible in quiet runs. The `[web-search-ddgs]` tag lives here so call sites don't repeat it.
- */
-/** True when this process was started with exactly `DEBUG=1`. */
-const isEnabled = () => process.env.DEBUG === '1';
-const TAG = '[web-search-ddgs]';
-export const dbg = {
-    log: (...args) => { if (isEnabled())
-        console.log(TAG, ...args); },
-    info: (...args) => { if (isEnabled())
-        console.info(TAG, ...args); },
-    warn: (...args) => { if (isEnabled())
-        console.warn(TAG, ...args); },
-    debug: (...args) => { if (isEnabled())
-        console.debug(TAG, ...args); },
-    /** Never gated — failures must stay loud. */
-    error: (...args) => { console.error(TAG, ...args); },
-};
+// Vendored verbatim from packages/utils/src/log.ts (canonical source).
+const registry = new Map();
+export class Log {
+    namespace;
+    constructor(namespace) {
+        this.namespace = namespace;
+        const existing = registry.get(namespace);
+        if (existing)
+            return existing;
+        registry.set(namespace, this);
+    }
+    newLog(sub) {
+        return new Log(`${this.namespace}/${sub}`);
+    }
+    log(...args) {
+        this.print('log', args);
+    }
+    info(...args) {
+        this.print('info', args);
+    }
+    warn(...args) {
+        this.print('warn', args);
+    }
+    debug(...args) {
+        this.print('debug', args);
+    }
+    error(...args) {
+        console.error(`ERROR [${this.namespace}] ${format(args)}`);
+    }
+    print(level, args) {
+        if (process.env.DEBUG !== '1')
+            return;
+        console[level](`${level.toUpperCase()} [${this.namespace}] ${format(args)}`);
+    }
+}
+function format(args) {
+    return args.map(String).join(' ');
+}
 //# sourceMappingURL=log.js.map

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { WebSearchProvider, WebSearchRequest, WebSearchResult, WebSearchSource } from '@deepseek-ai/dsh-web'
-import { Log } from '@apkawa/utils'
+import { Log } from './log.ts'
 import type { DdgsItem, DdgsRunner, SearchParams } from './runner.ts'
 
 const logger = new Log('web-search-ddgs')

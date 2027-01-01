@@ -240,10 +240,6 @@ importers:
         version: 4.1.11(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(vite@8.2.2(@types/node@22.20.1)(yaml@2.9.1))
 
   packages/dsh-web-search-ddgs:
-    dependencies:
-      '@apkawa/utils':
-        specifier: workspace:*
-        version: link:../utils
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: 'catalog:'

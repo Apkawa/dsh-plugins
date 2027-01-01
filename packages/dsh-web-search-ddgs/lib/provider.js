@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { Log } from '@apkawa/utils';
+import { Log } from "./log.js";
 const logger = new Log('web-search-ddgs');
 export const PROVIDER_ID = 'ddgs';
 export const DEFAULT_BACKEND = 'duckduckgo';

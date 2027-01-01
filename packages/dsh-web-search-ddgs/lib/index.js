@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import z from '@deepseek-ai/schemastery';
-import { Log } from '@apkawa/utils';
+import { Log } from "./log.js";
 import { DdgsSearchProvider, DEFAULT_BACKEND, DEFAULT_MAX_RESULTS, DEFAULT_TIMEOUT_MS, PROVIDER_ID } from "./provider.js";
 import { createRunner, DEFAULT_SCRIPT_PATH } from "./runner.js";
 const logger = new Log('web-search-ddgs');
