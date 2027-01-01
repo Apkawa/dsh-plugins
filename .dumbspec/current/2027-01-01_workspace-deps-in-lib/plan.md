@@ -28,10 +28,10 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `docs(dumbspec): utils inlining mechanism decided`
 
 ## Stage 2 — dsh-attach-editor: drop redundant @apkawa/image-editor dependency
-- [ ] Write a failing test asserting `packages/dsh-attach-editor/package.json` has no `workspace:*` in `dependencies` and that built `lib/client/index.js` contains no `@apkawa/image-editor` specifier
-- [ ] Move `@apkawa/image-editor: workspace:*` from `dependencies` to `devDependencies`; patch-bump version 0.1.0 → 0.1.1
-- [ ] Rebuild (`pnpm build` in package), run `pnpm typecheck` + package tests; verify `lib/` diff is only what the manifest change implies
-- [ ] Verify install in an isolated profile-like workspace (`packages: ["."]`, no `packages/*`) succeeds without `ERR_PNPM_WORKSPACE_PKG_NOT_FOUND`
+- [x] Write a failing test asserting `packages/dsh-attach-editor/package.json` has no `workspace:*` in `dependencies` and that built `lib/client/index.js` contains no `@apkawa/image-editor` specifier
+- [x] Move `@apkawa/image-editor: workspace:*` from `dependencies` to `devDependencies`; patch-bump version 0.1.0 → 0.1.1
+- [x] Rebuild (`pnpm build` in package), run `pnpm typecheck` + package tests; verify `lib/` diff is only what the manifest change implies
+- [x] Verify install in an isolated profile-like workspace (`packages: ["."]`, no `packages/*`) succeeds without `ERR_PNPM_WORKSPACE_PKG_NOT_FOUND`
 
 **Criterion:** Test green; `pnpm typecheck` passes; isolated-profile install succeeds and the plugin imports.
 **Commit:** `fix(dsh-attach-editor): move image-editor to devDependencies, bump to 0.1.1`

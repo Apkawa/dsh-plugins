@@ -1,7 +1,7 @@
 {
   "name": "@apkawa/dsh-attach-editor",
   "description": "Image annotation editor for dsh attachments (Cordis plugin, host + client halves)",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -35,7 +35,6 @@
     "node": ">=24.0.0"
   },
   "dependencies": {
-    "@apkawa/image-editor": "workspace:*",
     "@deepseek-ai/dsh-home-paths": ">=0.2.0-rc.2 <0.4.0-0"
   },
   "peerDependencies": {
@@ -43,6 +42,7 @@
     "@deepseek-ai/schemastery": "^3.18.1"
   },
   "devDependencies": {
+    "@apkawa/image-editor": "workspace:*",
     "@deepseek-ai/cordis": "catalog:",
     "@deepseek-ai/schemastery": "catalog:",
     "@playwright/test": "catalog:",

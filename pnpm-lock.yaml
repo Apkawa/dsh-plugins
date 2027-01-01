@@ -58,13 +58,13 @@ importers:
 
   packages/dsh-attach-editor:
     dependencies:
-      '@apkawa/image-editor':
-        specifier: workspace:*
-        version: link:../image-editor
       '@deepseek-ai/dsh-home-paths':
         specifier: '>=0.2.0-rc.2 <0.4.0-0'
         version: 0.2.0-rc.2(@deepseek-ai/cordis@4.0.1)
     devDependencies:
+      '@apkawa/image-editor':
+        specifier: workspace:*
+        version: link:../image-editor
       '@deepseek-ai/cordis':
         specifier: 'catalog:'
         version: 4.0.1(@deepseek-ai/cordis-plugin-include@1.0.9)(@deepseek-ai/cordis-plugin-loader@1.0.5)

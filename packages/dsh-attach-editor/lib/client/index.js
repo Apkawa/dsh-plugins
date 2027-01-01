@@ -2352,10 +2352,10 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var attach_editor_pane_module_css_default = {
-			"body": "i7MzUG_body",
 			"idle": "i7MzUG_idle",
+			"pane": "i7MzUG_pane",
 			"blocked": "i7MzUG_blocked",
-			"pane": "i7MzUG_pane"
+			"body": "i7MzUG_body"
 		};
 		//#endregion
 		//#region src/client/attachmentRegistry.ts
@@ -2548,21 +2548,21 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var attachments_rail_module_css_default = {
-			"rail": "BiYHrG_rail",
-			"dropOverlay": "BiYHrG_dropOverlay",
-			"errorState": "BiYHrG_errorState",
-			"uploadState": "BiYHrG_uploadState",
 			"imageItem": "BiYHrG_imageItem",
+			"retry": "BiYHrG_retry",
+			"progressTrack": "BiYHrG_progressTrack",
+			"removeRow": "BiYHrG_removeRow",
+			"thumbnail": "BiYHrG_thumbnail",
+			"indeterminate": "BiYHrG_indeterminate",
+			"fileRow": "BiYHrG_fileRow",
+			"errorState": "BiYHrG_errorState",
 			"fileName": "BiYHrG_fileName",
+			"rail": "BiYHrG_rail",
+			"uploadState": "BiYHrG_uploadState",
+			"dropOverlay": "BiYHrG_dropOverlay",
 			"progressFill": "BiYHrG_progressFill",
 			"remove": "BiYHrG_remove",
-			"indeterminate": "BiYHrG_indeterminate",
-			"retry": "BiYHrG_retry",
-			"thumbnail": "BiYHrG_thumbnail",
-			"fileRow": "BiYHrG_fileRow",
-			"dropHint": "BiYHrG_dropHint",
-			"removeRow": "BiYHrG_removeRow",
-			"progressTrack": "BiYHrG_progressTrack"
+			"dropHint": "BiYHrG_dropHint"
 		};
 		//#endregion
 		//#region src/client/attachmentRail.ts
@@ -2635,12 +2635,12 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var preview_overlay_module_css_default = {
-			"image": "_8lpjUa_image",
-			"sheet": "_8lpjUa_sheet",
 			"header": "_8lpjUa_header",
-			"backdrop": "_8lpjUa_backdrop",
 			"action": "_8lpjUa_action",
-			"mask": "_8lpjUa_mask"
+			"image": "_8lpjUa_image",
+			"backdrop": "_8lpjUa_backdrop",
+			"mask": "_8lpjUa_mask",
+			"sheet": "_8lpjUa_sheet"
 		};
 		//#endregion
 		//#region src/client/PreviewOverlay.tsx
