@@ -277,29 +277,29 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var reasoning_section_module_css_default = {
-			"modelHead": "qLcawW_modelHead",
-			"ctxLabel": "qLcawW_ctxLabel",
-			"ctxRow": "qLcawW_ctxRow",
-			"saveButton": "qLcawW_saveButton",
+			"rowCard": "qLcawW_rowCard",
+			"modelName": "qLcawW_modelName",
+			"stateText": "qLcawW_stateText",
+			"rowName": "qLcawW_rowName",
+			"rowTag": "qLcawW_rowTag",
 			"visionName": "qLcawW_visionName",
 			"secondaryButton": "qLcawW_secondaryButton",
-			"levelRows": "qLcawW_levelRows",
-			"models": "qLcawW_models",
-			"levelName": "qLcawW_levelName",
-			"section": "qLcawW_section",
-			"stateText": "qLcawW_stateText",
-			"errorNotice": "qLcawW_errorNotice",
-			"rowTag": "qLcawW_rowTag",
 			"wireInput": "qLcawW_wireInput",
-			"visionRow": "qLcawW_visionRow",
-			"rowName": "qLcawW_rowName",
-			"levelRow": "qLcawW_levelRow",
-			"ctxInput": "qLcawW_ctxInput",
-			"rowCard": "qLcawW_rowCard",
-			"modelRow": "qLcawW_modelRow",
 			"accordionSummary": "qLcawW_accordionSummary",
-			"modelName": "qLcawW_modelName",
-			"rowHead": "qLcawW_rowHead"
+			"visionRow": "qLcawW_visionRow",
+			"errorNotice": "qLcawW_errorNotice",
+			"modelHead": "qLcawW_modelHead",
+			"modelRow": "qLcawW_modelRow",
+			"models": "qLcawW_models",
+			"levelRow": "qLcawW_levelRow",
+			"rowHead": "qLcawW_rowHead",
+			"ctxRow": "qLcawW_ctxRow",
+			"section": "qLcawW_section",
+			"levelRows": "qLcawW_levelRows",
+			"levelName": "qLcawW_levelName",
+			"saveButton": "qLcawW_saveButton",
+			"ctxLabel": "qLcawW_ctxLabel",
+			"ctxInput": "qLcawW_ctxInput"
 		};
 		//#endregion
 		//#region src/client/ReasoningSection.tsx

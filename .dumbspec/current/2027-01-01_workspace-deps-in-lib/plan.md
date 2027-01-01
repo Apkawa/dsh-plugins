@@ -61,9 +61,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `fix(dsh-web-search-ddgs): inline @apkawa/utils into lib, bump to 0.1.1`
 
 ## Stage 6 — Repo-wide verification
-- [ ] `pnpm -r build` + `pnpm -r typecheck` (or per-package equivalents) green; `git status` shows only intended `lib/` + manifest changes
-- [ ] `rg '"workspace:' packages/*/package.json` shows no `workspace:*` left in any `dependencies`
-- [ ] Independent acceptance subagent verifies: all 4 plugins install in an isolated profile workspace, `lib/` has no bare `@apkawa/*` specifiers, and `lib/` is committed
+- [x] `pnpm -r build` + `pnpm -r typecheck` (or per-package equivalents) green; `git status` shows only intended `lib/` + manifest changes
+- [x] `rg '"workspace:' packages/*/package.json` shows no `workspace:*` left in any `dependencies`
+- [x] Independent acceptance subagent verifies: all 4 plugins install in an isolated profile workspace, `lib/` has no bare `@apkawa/*` specifiers, and `lib/` is committed
 
 **Criterion:** All builds/typechecks green; no `workspace:*` in `dependencies` anywhere; acceptance report confirms the original `ERR_PNPM_WORKSPACE_PKG_NOT_FOUND` is gone for all four plugins.
 **Commit:** `chore: rebuild lib/ after workspace-deps inlining`
