@@ -1,4 +1,4 @@
-import { Log } from './log.ts'
+import { Log } from '@apkawa/utils'
 import { fetchModels, type Fetcher } from './probe.ts'
 import { contextWindowFromEntry, entrySupportsVision, type ModelEntry } from './props.ts'
 import { roundDown } from './round.ts'

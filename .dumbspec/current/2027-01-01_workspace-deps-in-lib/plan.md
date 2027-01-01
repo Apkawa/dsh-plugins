@@ -74,7 +74,7 @@ User follow-up: hand-copied `src/log.ts` in three packages is not liked — shar
 - [x] Decide the host-build pattern from the trial; record in `research.md` + `spec.md`
 - [x] dsh-web-search-ddgs: revert imports to `'@apkawa/utils'`, remove vendored `src/log.ts`, `@apkawa/utils` → `devDependencies: workspace:*`, build = host tsdown (+ declarations per pattern); rebuild, typecheck, tests, isolated-profile install
 - [x] dsh-ghl: same pattern (host tsdown config separate from existing client tsdown config); revert imports, remove vendored `src/log.ts`, `devDependencies`; rebuild, typecheck, tests, isolated-profile install
-- [ ] dsh-model-settings: same pattern; revert imports, remove vendored `src/log.ts`, `devDependencies`; rebuild, typecheck, tests, isolated-profile install
+- [x] dsh-model-settings: same pattern; revert imports, remove vendored `src/log.ts`, `devDependencies`; rebuild, typecheck, tests, isolated-profile install
 - [ ] Repo-wide: `pnpm -r build` + `pnpm -r typecheck` green; `rg` shows no `workspace:*` in any `dependencies` (only attach-editor + three utils consumers in `devDependencies`); acceptance re-check (all 4 install in isolated profile, host `lib/index.js` self-contained)
 
 **Criterion:** No `src/log.ts` copies in any consumer; single source `packages/utils/src/log.ts`; each host `lib/index.js` is a single self-contained bundle with `Log` inlined once; all builds/typechecks/tests green; isolated-profile installs pass.

@@ -43,6 +43,7 @@
     "react": "^18.2.0"
   },
   "devDependencies": {
+    "@apkawa/utils": "workspace:*",
     "@deepseek-ai/cordis": "catalog:",
     "@deepseek-ai/dsh-client-connection": "catalog:",
     "@deepseek-ai/dsh-client-modules": "catalog:",
@@ -59,7 +60,7 @@
     "vitest": "catalog:"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsdown",
+    "build": "tsdown --config tsdown.host.config.ts && tsc -p tsconfig.json --emitDeclarationOnly && tsdown",
     "e2e:live": "node ../../scripts/e2e-live.ts --package dsh-model-settings",
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts && pnpm exec playwright test",

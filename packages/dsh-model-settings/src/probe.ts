@@ -1,4 +1,4 @@
-import { Log } from './log.ts'
+import { Log } from '@apkawa/utils'
 import type { ModelEntry } from './props.ts'
 
 const logger = new Log('model-settings')
