@@ -4,7 +4,7 @@
  * implementation over the public REST API (no token) and an injected
  * `Fetcher` boundary.
  */
-import { Log } from '@apkawa/utils';
+import { Log } from "./log.js";
 const logger = new Log('ghl');
 /** The requested resource does not exist (GitHub 404). */
 export class IssueNotFoundError extends Error {

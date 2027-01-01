@@ -9,7 +9,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import z from '@deepseek-ai/schemastery'
 import { IssueNotFoundError, RateLimitError, type BaseIssue, type ListIssuesParams, type RepoRef } from './issues.ts'
-import { Log } from '@apkawa/utils'
+import { Log } from './log.ts'
 import type { DetectionResult } from './repo.ts'
 
 const logger = new Log('ghl')

@@ -1,6 +1,6 @@
 import z from '@deepseek-ai/schemastery';
 import { IssueNotFoundError, RateLimitError } from "./issues.js";
-import { Log } from '@apkawa/utils';
+import { Log } from "./log.js";
 const logger = new Log('ghl');
 /** The logical RPC channel the client calls. */
 const CHANNEL = '/ghl';

@@ -6,7 +6,7 @@
  * injected for testability.
  */
 import { IssueNotFoundError, RateLimitError, issueUrl, issuesUrl } from "./issues.js";
-import { Log } from '@apkawa/utils';
+import { Log } from "./log.js";
 const logger = new Log('ghl');
 const DEFAULT_TTL_MS = 60_000;
 const NEGATIVE_TTL_MS = 60_000;

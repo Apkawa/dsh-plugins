@@ -5,7 +5,7 @@
  * `Fetcher` boundary.
  */
 
-import { Log } from '@apkawa/utils'
+import { Log } from './log.ts'
 
 const logger = new Log('ghl')
 

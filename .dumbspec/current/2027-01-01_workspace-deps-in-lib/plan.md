@@ -45,11 +45,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `fix(dsh-model-settings): inline @apkawa/utils into lib, bump to 0.1.2`
 
 ## Stage 4 — dsh-ghl: inline @apkawa/utils
-- [ ] Write a failing test asserting no `from '@apkawa/utils'` in built `lib/*.js` and no `workspace:*` in `dependencies`
-- [ ] Apply the Stage-1 mechanism; patch-bump version 0.1.0 → 0.1.1
-- [ ] Rebuild, `pnpm typecheck` + tests green; isolated-profile install verification
+- [x] Write a failing test asserting no `from '@apkawa/utils'` in built `lib/*.js` and no `workspace:*` in `dependencies`
+- [x] Apply the Stage-1 mechanism; patch-bump version 0.1.0 → 0.1.1
+- [x] Rebuild, `pnpm typecheck` + tests green; isolated-profile install verification
 
-**Criterion:** Test green; `pnpm typecheck` passes; isolated-profile install succeeds.
+**Criterion:** Test green; `pnpm typecheck` passes; isolated-profile install succeeds. (Note: 3 client suites fail to load with `Cannot find package 'clsx'` — verified pre-existing on HEAD via worktree, unrelated to vendoring; all 97 collected tests pass.)
 **Commit:** `fix(dsh-ghl): inline @apkawa/utils into lib, bump to 0.1.1`
 
 ## Stage 5 — dsh-web-search-ddgs: inline @apkawa/utils

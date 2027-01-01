@@ -17,29 +17,29 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var issue_pane_module_css_default = {
-			"statusClosed": "bAOXFW_statusClosed",
-			"errorMessage": "bAOXFW_errorMessage",
 			"back": "bAOXFW_back",
-			"ref": "bAOXFW_ref",
-			"toolbar": "bAOXFW_toolbar",
-			"title": "bAOXFW_title",
 			"pane": "bAOXFW_pane",
 			"status": "bAOXFW_status",
-			"ghost": "bAOXFW_ghost",
+			"label": "bAOXFW_label",
+			"statusOpen": "bAOXFW_statusOpen",
+			"errorMessage": "bAOXFW_errorMessage",
+			"errorCode": "bAOXFW_errorCode",
+			"list": "bAOXFW_list",
+			"text": "bAOXFW_text",
+			"detail": "bAOXFW_detail",
+			"loading": "bAOXFW_loading",
+			"error": "bAOXFW_error",
+			"toolbar": "bAOXFW_toolbar",
+			"busyDot": "bAOXFW_busyDot",
 			"detailHeader": "bAOXFW_detailHeader",
 			"body": "bAOXFW_body",
 			"link": "bAOXFW_link",
-			"list": "bAOXFW_list",
-			"error": "bAOXFW_error",
-			"errorCode": "bAOXFW_errorCode",
-			"row": "bAOXFW_row",
-			"busyDot": "bAOXFW_busyDot",
+			"title": "bAOXFW_title",
+			"ghost": "bAOXFW_ghost",
+			"ref": "bAOXFW_ref",
 			"empty": "bAOXFW_empty",
-			"detail": "bAOXFW_detail",
-			"loading": "bAOXFW_loading",
-			"text": "bAOXFW_text",
-			"statusOpen": "bAOXFW_statusOpen",
-			"label": "bAOXFW_label"
+			"statusClosed": "bAOXFW_statusClosed",
+			"row": "bAOXFW_row"
 		};
 		//#endregion
 		//#region src/client/format.ts

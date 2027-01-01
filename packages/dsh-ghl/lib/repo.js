@@ -8,7 +8,7 @@
 import { execFile } from 'node:child_process';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { Log } from '@apkawa/utils';
+import { Log } from "./log.js";
 const logger = new Log('ghl');
 /**
  * The origin remote URL of the working tree rooted at `cwd` (the process CWD
