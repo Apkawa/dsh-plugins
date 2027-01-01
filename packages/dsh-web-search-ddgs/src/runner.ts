@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Log } from './log.ts'
+import { Log } from '@apkawa/utils'
 
 const logger = new Log('web-search-ddgs')
 
