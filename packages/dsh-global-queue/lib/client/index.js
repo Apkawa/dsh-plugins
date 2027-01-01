@@ -17,8 +17,8 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var add_to_queue_module_css_default = {
-			"icon": "ospz6G_icon",
-			"capsule": "ospz6G_capsule"
+			"capsule": "ospz6G_capsule",
+			"icon": "ospz6G_icon"
 		};
 		//#endregion
 		//#region src/client/add-to-queue.ts
@@ -126,30 +126,30 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var queue_pane_module_css_default = {
-			"list": "SQ4eDG_list",
-			"drag": "SQ4eDG_drag",
-			"statusQueued": "SQ4eDG_statusQueued",
-			"statusRunning": "SQ4eDG_statusRunning",
-			"stats": "SQ4eDG_stats",
-			"row": "SQ4eDG_row",
 			"empty": "SQ4eDG_empty",
 			"dropTarget": "SQ4eDG_dropTarget",
-			"editWrap": "SQ4eDG_editWrap",
+			"textWrap": "SQ4eDG_textWrap",
+			"statusQueued": "SQ4eDG_statusQueued",
+			"edit": "SQ4eDG_edit",
 			"editActions": "SQ4eDG_editActions",
+			"cancel": "SQ4eDG_cancel",
+			"editButton": "SQ4eDG_editButton",
+			"stats": "SQ4eDG_stats",
+			"statusRunning": "SQ4eDG_statusRunning",
+			"open": "SQ4eDG_open",
 			"statusInterrupted": "SQ4eDG_statusInterrupted",
+			"pane": "SQ4eDG_pane",
+			"text": "SQ4eDG_text",
+			"editWrap": "SQ4eDG_editWrap",
 			"shifted": "SQ4eDG_shifted",
 			"status": "SQ4eDG_status",
-			"edit": "SQ4eDG_edit",
-			"editButton": "SQ4eDG_editButton",
-			"openDisabled": "SQ4eDG_openDisabled",
 			"statusDone": "SQ4eDG_statusDone",
-			"pane": "SQ4eDG_pane",
-			"textWrap": "SQ4eDG_textWrap",
-			"save": "SQ4eDG_save",
-			"text": "SQ4eDG_text",
-			"cancel": "SQ4eDG_cancel",
 			"remove": "SQ4eDG_remove",
-			"open": "SQ4eDG_open"
+			"openDisabled": "SQ4eDG_openDisabled",
+			"row": "SQ4eDG_row",
+			"save": "SQ4eDG_save",
+			"drag": "SQ4eDG_drag",
+			"list": "SQ4eDG_list"
 		};
 		//#endregion
 		//#region src/client/format.ts

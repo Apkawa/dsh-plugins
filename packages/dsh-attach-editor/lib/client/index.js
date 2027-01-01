@@ -2352,8 +2352,8 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var attach_editor_pane_module_css_default = {
-			"body": "i7MzUG_body",
 			"idle": "i7MzUG_idle",
+			"body": "i7MzUG_body",
 			"blocked": "i7MzUG_blocked",
 			"pane": "i7MzUG_pane"
 		};
@@ -2548,21 +2548,21 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var attachments_rail_module_css_default = {
-			"rail": "BiYHrG_rail",
-			"dropOverlay": "BiYHrG_dropOverlay",
 			"errorState": "BiYHrG_errorState",
 			"uploadState": "BiYHrG_uploadState",
+			"progressTrack": "BiYHrG_progressTrack",
+			"dropOverlay": "BiYHrG_dropOverlay",
 			"imageItem": "BiYHrG_imageItem",
-			"fileName": "BiYHrG_fileName",
 			"progressFill": "BiYHrG_progressFill",
+			"removeRow": "BiYHrG_removeRow",
+			"fileName": "BiYHrG_fileName",
+			"rail": "BiYHrG_rail",
+			"dropHint": "BiYHrG_dropHint",
+			"fileRow": "BiYHrG_fileRow",
+			"thumbnail": "BiYHrG_thumbnail",
 			"remove": "BiYHrG_remove",
 			"indeterminate": "BiYHrG_indeterminate",
-			"retry": "BiYHrG_retry",
-			"thumbnail": "BiYHrG_thumbnail",
-			"fileRow": "BiYHrG_fileRow",
-			"dropHint": "BiYHrG_dropHint",
-			"removeRow": "BiYHrG_removeRow",
-			"progressTrack": "BiYHrG_progressTrack"
+			"retry": "BiYHrG_retry"
 		};
 		//#endregion
 		//#region src/client/attachmentRail.ts
@@ -2635,11 +2635,11 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var preview_overlay_module_css_default = {
+			"header": "_8lpjUa_header",
+			"action": "_8lpjUa_action",
+			"backdrop": "_8lpjUa_backdrop",
 			"image": "_8lpjUa_image",
 			"sheet": "_8lpjUa_sheet",
-			"header": "_8lpjUa_header",
-			"backdrop": "_8lpjUa_backdrop",
-			"action": "_8lpjUa_action",
 			"mask": "_8lpjUa_mask"
 		};
 		//#endregion
