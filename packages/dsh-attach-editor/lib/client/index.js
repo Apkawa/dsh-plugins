@@ -2352,10 +2352,10 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var attach_editor_pane_module_css_default = {
-			"blocked": "i7MzUG_blocked",
+			"idle": "i7MzUG_idle",
 			"body": "i7MzUG_body",
-			"pane": "i7MzUG_pane",
-			"idle": "i7MzUG_idle"
+			"blocked": "i7MzUG_blocked",
+			"pane": "i7MzUG_pane"
 		};
 		//#endregion
 		//#region src/client/attachmentRegistry.ts
@@ -2548,21 +2548,21 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var attachments_rail_module_css_default = {
-			"fileName": "BiYHrG_fileName",
-			"retry": "BiYHrG_retry",
-			"imageItem": "BiYHrG_imageItem",
-			"uploadState": "BiYHrG_uploadState",
-			"removeRow": "BiYHrG_removeRow",
-			"indeterminate": "BiYHrG_indeterminate",
 			"errorState": "BiYHrG_errorState",
-			"dropHint": "BiYHrG_dropHint",
-			"rail": "BiYHrG_rail",
+			"uploadState": "BiYHrG_uploadState",
+			"progressTrack": "BiYHrG_progressTrack",
+			"dropOverlay": "BiYHrG_dropOverlay",
+			"imageItem": "BiYHrG_imageItem",
 			"progressFill": "BiYHrG_progressFill",
-			"remove": "BiYHrG_remove",
+			"removeRow": "BiYHrG_removeRow",
+			"fileName": "BiYHrG_fileName",
+			"rail": "BiYHrG_rail",
+			"dropHint": "BiYHrG_dropHint",
 			"fileRow": "BiYHrG_fileRow",
 			"thumbnail": "BiYHrG_thumbnail",
-			"progressTrack": "BiYHrG_progressTrack",
-			"dropOverlay": "BiYHrG_dropOverlay"
+			"remove": "BiYHrG_remove",
+			"indeterminate": "BiYHrG_indeterminate",
+			"retry": "BiYHrG_retry"
 		};
 		//#endregion
 		//#region src/client/attachmentRail.ts
@@ -2635,12 +2635,12 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var preview_overlay_module_css_default = {
-			"backdrop": "_8lpjUa_backdrop",
-			"action": "_8lpjUa_action",
-			"image": "_8lpjUa_image",
 			"header": "_8lpjUa_header",
-			"mask": "_8lpjUa_mask",
-			"sheet": "_8lpjUa_sheet"
+			"action": "_8lpjUa_action",
+			"backdrop": "_8lpjUa_backdrop",
+			"image": "_8lpjUa_image",
+			"sheet": "_8lpjUa_sheet",
+			"mask": "_8lpjUa_mask"
 		};
 		//#endregion
 		//#region src/client/PreviewOverlay.tsx
