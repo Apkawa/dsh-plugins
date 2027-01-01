@@ -117,6 +117,9 @@ importers:
 
   packages/dsh-ghl:
     devDependencies:
+      '@apkawa/utils':
+        specifier: workspace:*
+        version: link:../utils
       '@deepseek-ai/cordis':
         specifier: 'catalog:'
         version: 4.0.1(@deepseek-ai/cordis-plugin-include@1.0.9)(@deepseek-ai/cordis-plugin-loader@1.0.5(@deepseek-ai/cordis@4.0.1)(node-addon-require-builtin@0.1.7))

@@ -73,7 +73,7 @@ User follow-up: hand-copied `src/log.ts` in three packages is not liked — shar
 - [x] Trial on dsh-web-search-ddgs (simplest, tsc-only): host tsdown config, single entry `src/index.ts`, bundle only `@apkawa/utils`, externals `node:*` + `@deepseek-ai/schemastery`; prove `lib/index.js` single-file, `Log` inlined once, and how `.d.ts` are produced (tsdown `dts` vs declaration-only `tsc` pass)
 - [x] Decide the host-build pattern from the trial; record in `research.md` + `spec.md`
 - [x] dsh-web-search-ddgs: revert imports to `'@apkawa/utils'`, remove vendored `src/log.ts`, `@apkawa/utils` → `devDependencies: workspace:*`, build = host tsdown (+ declarations per pattern); rebuild, typecheck, tests, isolated-profile install
-- [ ] dsh-ghl: same pattern (host tsdown config separate from existing client tsdown config); revert imports, remove vendored `src/log.ts`, `devDependencies`; rebuild, typecheck, tests, isolated-profile install
+- [x] dsh-ghl: same pattern (host tsdown config separate from existing client tsdown config); revert imports, remove vendored `src/log.ts`, `devDependencies`; rebuild, typecheck, tests, isolated-profile install
 - [ ] dsh-model-settings: same pattern; revert imports, remove vendored `src/log.ts`, `devDependencies`; rebuild, typecheck, tests, isolated-profile install
 - [ ] Repo-wide: `pnpm -r build` + `pnpm -r typecheck` green; `rg` shows no `workspace:*` in any `dependencies` (only attach-editor + three utils consumers in `devDependencies`); acceptance re-check (all 4 install in isolated profile, host `lib/index.js` self-contained)
 

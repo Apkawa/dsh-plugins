@@ -8,7 +8,7 @@
 
 import type { BaseIssue, Issue, IssueListResult, IssueResult, ListIssuesParams, RepoRef } from './issues.ts'
 import { IssueNotFoundError, RateLimitError, issueUrl, issuesUrl } from './issues.ts'
-import { Log } from './log.ts'
+import { Log } from '@apkawa/utils'
 
 const logger = new Log('ghl')
 

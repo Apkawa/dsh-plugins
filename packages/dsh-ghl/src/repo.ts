@@ -9,7 +9,7 @@
 import { execFile } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
-import { Log } from './log.ts'
+import { Log } from '@apkawa/utils'
 import type { RepoRef } from './issues.ts'
 
 const logger = new Log('ghl')
