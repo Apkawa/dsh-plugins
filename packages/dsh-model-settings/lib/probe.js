@@ -1,4 +1,4 @@
-import { Log } from '@apkawa/utils';
+import { Log } from "./log.js";
 const logger = new Log('model-settings');
 /** Replies larger than this are refused (mirrors dsh discovery). */
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;

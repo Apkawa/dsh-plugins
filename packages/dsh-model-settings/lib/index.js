@@ -8,7 +8,7 @@
  */
 import z from '@deepseek-ai/schemastery';
 import { autofill } from "./autofill.js";
-import { Log } from '@apkawa/utils';
+import { Log } from "./log.js";
 import { fetchModels } from "./probe.js";
 import { contextWindowFromEntry } from "./props.js";
 import { isCandidateRoute, persistContextWindow, persistModels } from "./settings-io.js";

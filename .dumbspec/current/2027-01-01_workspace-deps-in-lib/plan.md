@@ -37,9 +37,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
 **Commit:** `fix(dsh-attach-editor): move image-editor to devDependencies, bump to 0.1.1`
 
 ## Stage 3 — dsh-model-settings: inline @apkawa/utils
-- [ ] Write a failing test asserting no `from '@apkawa/utils'` in built `lib/*.js` and no `workspace:*` in `dependencies`
-- [ ] Apply the Stage-1 mechanism (move/keep dependency accordingly); patch-bump version 0.1.1 → 0.1.2
-- [ ] Rebuild, `pnpm typecheck` + tests green; isolated-profile install verification
+- [x] Write a failing test asserting no `from '@apkawa/utils'` in built `lib/*.js` and no `workspace:*` in `dependencies`
+- [x] Apply the Stage-1 mechanism (move/keep dependency accordingly); patch-bump version 0.1.1 → 0.1.2
+- [x] Rebuild, `pnpm typecheck` + tests green; isolated-profile install verification
 
 **Criterion:** Test green; `pnpm typecheck` passes; isolated-profile install succeeds.
 **Commit:** `fix(dsh-model-settings): inline @apkawa/utils into lib, bump to 0.1.2`

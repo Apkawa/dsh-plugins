@@ -1,4 +1,4 @@
-import { Log } from '@apkawa/utils';
+import { Log } from "./log.js";
 import { fetchModels } from "./probe.js";
 import { contextWindowFromEntry, entrySupportsVision } from "./props.js";
 import { roundDown } from "./round.js";
